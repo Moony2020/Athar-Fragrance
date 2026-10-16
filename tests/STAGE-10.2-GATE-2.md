@@ -3,78 +3,61 @@
 This file records the Gate 2 implementation test procedure. It does not
 authorize deployment, production exposure, a checkpoint, commit, or push.
 
-## Local Mongo verification
+## Current database roles and verification boundary
 
-Use a local PowerShell from the repository root. The test refuses any target
-other than `athar_stage55_test`; the local `.env.local` values are never printed.
+- `athar_development` is the restricted local development runtime database.
+  The current `/api/admin/activate` guard permits activation only in development
+  with the explicit enable flag, the approved dedicated development connection,
+  and exact `http://localhost:3000` site URL and allowed origin. It remains
+  fail-closed in production.
+- `athar_stage55_test` is the designated database for disposable MongoDB
+  integration tests. The Gate 2 Mongo test and explicit test-index helper retain
+  their guards for that database. Their direct repository/transaction checks do
+  not require the development HTTP route to accept this test database.
+- These roles must not be interchanged to make a test pass. No command in this
+  document authorizes a database write, real invitation, or live email.
 
-```powershell
-node --env-file=.env.local --conditions=react-server --import tsx --test tests/stage-10.2-admin-activation-mongo.test.ts
-```
+## Local Mongo verification boundary
 
-The activation HMAC key must be a dedicated server-side value of at least 32
-UTF-8 bytes. Do not reuse `AUTH_SECRET`. The route remains disabled unless
-`ADMIN_ACTIVATION_ENABLED=1`, `NODE_ENV=development`, and the configured
-database is exactly `athar_stage55_test`; it also requires an exact
-`ADMIN_ACTIVATION_ALLOWED_ORIGINS` allowlist. The production environment remains
-hard-disabled by this implementation pending the separately authorized Render
+The current Gate 2 integration evidence came from a separately authorized,
+disposable loopback-only MongoDB replica set, not Atlas or `.env.local`.
+The test refuses any database other than `athar_stage55_test`. Its temporary
+activation HMAC key was synthetic and distinct from `AUTH_SECRET`. No command
+in this record authorizes another database connection or test run. The Mongo
+test does not enable the HTTP route, whose current runtime guard requires
+`athar_development` and the additional restrictions above. Production
+activation remains hard-disabled pending the separately authorized Render
 proxy/IP provenance gate.
 
-## Owner browser fixture preparation
+## Historical Owner browser fixture recipe — incompatible with the current server
 
-The local-only fixture helper reuses the Admin invitation repository and
-provisioning token/URL rules without invoking the Brevo mailer. It creates one
-`@example.invalid` pending invitation in
-`athar_stage55_test`, keeps delivery status pending, creates no User or
-Credential before activation, and sends no email. Run it only from local
-PowerShell in the repository root; do not run
-the normal `admin:provision` command for this verification.
+The existing local-only helper creates a synthetic `@example.invalid` pending
+invitation in `athar_stage55_test` without Brevo delivery or a pre-activation
+User/Credential. Its token is returned only in the URL fragment; the helper
+also has an ID-scoped cleanup operation. These properties describe the earlier
+fixture procedure, not an authorization to run it now.
 
-```powershell
-node --env-file=.env.local --conditions=react-server --import tsx scripts/admin-activation-browser-fixture.ts create
-```
+**Do not use the previous create → local server → activate → cleanup recipe
+against the current development server.** The helper refuses databases other
+than `athar_stage55_test`, while the current HTTP activation guard refuses that
+database and requires `athar_development` with its dedicated connection and
+exact local-origin settings. Merely setting the old enable flag and HMAC secret
+cannot bridge this mismatch. Do not redirect the fixture to
+`athar_development`, weaken either guard, stop the running server, or use normal
+`admin:provision` as a workaround. A real-API Owner browser procedure needs a
+separate design review and explicit authorization, including the allowed
+database, synthetic fixture lifecycle, secret handling, and cleanup.
 
-Keep its `FIXTURE_ID` for cleanup. Its one-time `LOCAL_ACTIVATION_URL` contains
-the raw test token in the fragment: open it locally, but never paste it into a
-chat, screenshot, issue, or log. The token is not persisted in the database;
-only its hash is. The helper does not start Next or enable the API. Start a
-separate development server with temporary shell-scoped settings (stop an old
-server on port 3000 first):
-
-```powershell
-$env:ADMIN_ACTIVATION_ENABLED = '1'
-$env:ADMIN_ACTIVATION_ALLOWED_ORIGINS = 'http://localhost:3000'
-$env:ADMIN_ACTIVATION_RATE_LIMIT_HMAC_SECRET = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
-npm run dev
-```
-
-The generated HMAC key is not printed; it is distinct from `AUTH_SECRET` and
-exists only in this shell and its development-server child. Close that shell
-after verification. Do not edit `.env.local` or reuse `AUTH_SECRET`.
-
-After Owner browser verification, clean only that fixture by its ID:
-
-```powershell
-$fixtureId = Read-Host "Enter FIXTURE_ID"
-node --env-file=.env.local --conditions=react-server --import tsx scripts/admin-activation-browser-fixture.ts cleanup $fixtureId
-```
-
-Cleanup removes only the matching test invitation, its activation User and
-Credential if present, and its matching test audit events. Rate-limit receipts
-and counters remain TTL-managed, as required by the limiter contract. No
-fixture is created merely by documenting these commands.
-
-## Explicit index setup
+## Historical index setup boundary
 
 Activation indexes are explicit operational setup, never created by a request.
-For the isolated local verification database only:
-
-```powershell
-node --env-file=.env.local --conditions=react-server --import tsx --input-type=module -e "const { runEnsureAdminActivationIndexes } = await import('./scripts/ensure-admin-activation-indexes.ts'); process.exitCode = await runEnsureAdminActivationIndexes();"
-```
-
-This command refuses to run unless `MONGODB_DB_NAME` is exactly
-`athar_stage55_test`. Production index setup/exposure is not authorized here.
+The former index-creation recipe loaded `.env.local` and checked the database
+name but did not prove that the server was the disposable local MongoDB
+instance. That recipe is removed and is not authorized for isolated Gate 2
+verification. The reported 2/2 integration result below used the separately
+authorized local replica set and synthetic test environment. Any future index
+setup requires its own approval and verified connection identity; production
+index setup and exposure remain unauthorized.
 
 ## Security boundaries implemented
 
@@ -108,6 +91,24 @@ PowerShell/browser verification. They are not claimed as new Codex reruns:
 - Earlier `git diff --check`: PASS. The current corrected diff is checked
   separately in the final review.
 
+Later reported evidence for the current working-tree snapshot is separate:
+the isolated Next.js production build passed with exit code 0, TypeScript
+passed during the build, and static generation completed 39/39 pages. The
+current Playwright activation test passed 1/1 with `page.route()` intercepting
+`/api/admin/activate`, and Next MCP previously reported no compilation issues.
+The mock browser test proves fragment removal, independent password visibility
+controls, and non-clickable success guidance; it does **not** prove a real
+activation transaction, Admin identity creation, or preservation of an existing
+Customer session. The previous real-browser fixture observations and Mongo
+results above remain historical evidence, not new results for this snapshot.
+
+At the time of that review, current Owner-browser acceptance and fresh Mongo
+transaction evidence were still pending. The later evidence and final Owner
+decision are recorded separately below; the historical results above are not
+relabeled as fresh verification. Any future real-API browser activation still
+requires the separately approved, database-compatible fixture procedure
+described above.
+
 The historical dedicated Stage 10.1 Mongo test passed 1/1 against
 `athar_stage55_test`. It was **not rerun** for this Gate 2 correction and is
 not a fresh Gate 2 PASS. The Gate 2 Mongo 2/2 result above is separate.
@@ -129,7 +130,52 @@ Owner-reported result: **11/11 PASS**, 0 failed, 0 skipped. This does not
 replace the historical Stage 10.1 dedicated Mongo evidence or the separate
 Gate 2 Mongo evidence.
 
-Gate 2 Final Recheck: PASS. Owner Signoff: APPROVED. These decisions do not
-authorize staging, an implementation checkpoint, commit, push, or production
-exposure. Gate 2 is not yet checkpointed or closed; Admin Login and Recovery
-remain unimplemented and unauthorized later-gate work.
+Historical record: Gate 2 Final Recheck: PASS. Owner Signoff: APPROVED. Those
+decisions did not authorize staging, an implementation checkpoint, commit,
+push, or production exposure. Gate 2 was not checkpointed or closed. The
+then-current working-tree acceptance review remained pending; this historical
+signoff is not a new PASS for later local changes. Admin Login and Recovery
+remain outside Gate 2 and are not accepted by this record.
+
+## Current working-tree Owner signoff and local closure — 2026-10-16
+
+The Owner explicitly approved final Stage 10.2 / Gate 2 signoff for the
+current implementation and authorized this documentation-only closure record.
+The acceptance evidence was reported from the isolated verification runs;
+these results were not rerun as part of this documentation update:
+
+- Isolated Windows production build: exit code 0, TypeScript PASS, static
+  generation 39/39, with the activation page and API in the route graph.
+- Unit/API/security and Gate 1 / Stage 10.1 regression batch: 23/23 PASS.
+  Focused affected-file ESLint: PASS for 17 files. The preliminary secret scan
+  passed within its checked patterns, not as an exhaustive secret audit.
+- Current Gate 2 Mongo integration: 2/2 PASS, 0 failed, 0 skipped, exit code 0
+  on a disposable local MongoDB replica set using only `athar_stage55_test`.
+  The owned process, listener, and disposable test directory were cleaned up;
+  this did not test Atlas permissions or production MongoDB.
+- Activation UI Playwright: 1/1 PASS with the activation API intercepted.
+  Focused mocked-session Playwright: 1/1 PASS. Next MCP compilation checks
+  previously reported no issues. Mocked tests are not real activation or
+  authenticated-Customer-session end-to-end tests.
+- Owner Browser Acceptance: PASS by the Owner's explicit confirmation.
+  The Owner confirmed review of desktop presentation, mobile layout, keyboard
+  usability, URL-fragment removal, and the activation error state in the local
+  browser. The activation success state was verified through isolated
+  Playwright testing, not the Owner's personal browser observation. The Owner
+  accepted this distinction for final signoff.
+
+Session evidence is bounded: `credentials: "omit"`, the absence of session
+cookies in the activation response, the mocked browser's unchanged synthetic
+Customer cookie, and the activation transaction's scoped writes support
+session isolation. A live end-to-end test with an actual authenticated Auth.js
+Customer session was **not performed** and is not recorded as PASS. The Owner
+explicitly accepted that limitation in the final signoff.
+
+Against the mandatory verification and sequencing criteria in the locked
+`docs/STAGE-10.2-GATE-2-GOAL-CONTRACT.md`, the Owner accepted the reported
+technical evidence and completed Owner-browser gate, then explicitly approved
+final Gate 2 signoff. **Gate 2 status: CLOSED / VERIFIED LOCALLY / OWNER SIGNED
+OFF.** This closes only Admin Invitation Activation & Password Setup; overall
+Stage 10.2 remains in progress. It does not accept Admin Login or Recovery,
+create a real Admin identity, authorize a live invitation or email, permit
+production exposure, or authorize a checkpoint, commit, push, merge, or deploy.

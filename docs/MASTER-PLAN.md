@@ -106,7 +106,7 @@ live email is required.
 | Stage | Scope | Status |
 | --- | --- | --- |
 | 10.1 | Admin Identity & Server-Side Authorization Foundation | Closed / verified / checkpointed |
-| 10.2 | Admin Provisioning, Activation & Dedicated Admin Login | Gate 1 verified / checkpointed / pushed; Gate 2 implemented locally, Final Recheck PASS and Owner Signoff APPROVED — no Gate 2 staging, implementation checkpoint, commit, push, or production exposure authorized |
+| 10.2 | Admin Provisioning, Activation & Dedicated Admin Login | Gate 1 verified / checkpointed / pushed; Gate 2 closed / verified locally / Owner signed off on 2026-10-16, not checkpointed — no staging, commit, push, or production exposure authorized |
 
 #### Stage 10.1 Goal Contract — Admin Identity & Server-Side Authorization Foundation
 
@@ -285,10 +285,19 @@ reported post-correction Playwright 1/1, TypeScript, ESLint (0 errors; known
 unrelated warnings), production build (38/38), and Gate 1 / Stage 10.1
 non-Mongo regressions 11/11 PASS; see `tests/STAGE-10.2-GATE-2.md`. The
 historical Stage 10.1 dedicated Mongo test passed 1/1 and was not rerun for
-Gate 2. The Final Recheck passed and the Owner approved Gate 2 Signoff.
-Staging, an implementation checkpoint, commit, push, and production exposure
-remain unauthorized. Gate 2 is not yet checkpointed or closed. Admin Login and
-Recovery remain future gates, not implemented or authorized by Gate 2.
+Gate 2. The earlier Final Recheck and Owner Signoff are historical evidence.
+For the current working tree, the isolated production build passed 39/39,
+the non-Mongo verification batch passed 23/23, and the disposable local Gate 2
+Mongo integration passed 2/2. Activation and mocked-session Playwright checks
+passed as reported. On 2026-10-16, the Owner confirmed browser acceptance
+and explicitly approved final Gate 2 signoff. The Owner personally saw the
+activation error state; the success state was verified through isolated
+Playwright rather than personal observation. No live authenticated Customer
+session E2E test was performed. `tests/STAGE-10.2-GATE-2.md` records the
+precise evidence and accepted limitation. Gate 2 is **CLOSED / VERIFIED LOCALLY
+/ OWNER SIGNED OFF**, but not checkpointed. Staging, commit, push, merge, and
+production exposure remain unauthorized. Admin Login and Recovery are outside
+Gate 2 and are not accepted by this closure.
 
 **Goal.** Provide a company-controlled way to provision a future Admin without
 customer registration, let that person activate the identity using a one-time
