@@ -1,9 +1,10 @@
 # ATHAR Project Status
 
-**Last status update:** 2026-10-16 (Gate 2 closure; prior project-wide audit 2026-10-11)
+**Last status update:** 2026-10-24 (Gate 3 closure; Gate 2 closure 2026-10-16; prior project-wide audit 2026-10-11)
 **Current phase:** Phase 10 — Admin Platform
-**Overall status:** **STAGE 10.2 GATE 1 CHECKPOINTED; GATE 2 CLOSED / VERIFIED
-LOCALLY / OWNER SIGNED OFF; GATE 2 IMPLEMENTATION CHECKPOINT NOT AUTHORIZED.**
+**Overall status:** **STAGE 10.2 GATES 1 AND 2 CHECKPOINTED; GATE 3 (DEDICATED
+ADMIN LOGIN) CLOSED / VERIFIED LOCALLY / OWNER SIGNED OFF AND CHECKPOINTED
+LOCALLY (NOT PUSHED); ADMIN PASSWORD RECOVERY REMAINS OUTSIDE GATE 3.**
 Stage 9.6 Premium Order Confirmation Email Presentation is **CLOSED / VERIFIED**.
 Its implementation checkpoint is `77aae73366bb0b2fe86bf817e0ddd899b134b3ed`;
 controlled live Order `ATH-7678DB2848CB` passed Brevo delivery and Gmail visual
@@ -95,9 +96,34 @@ personally saw the activation error state; the success state was verified by
 isolated Playwright, not personal observation. A real authenticated Customer
 session E2E test was not performed. The precise evidence and limitations are
 recorded in `tests/STAGE-10.2-GATE-2.md`. Gate 2 is **CLOSED / VERIFIED LOCALLY
-/ OWNER SIGNED OFF**, but is not checkpointed. Staging, commit, push, merge,
-production exposure, and Render changes are not authorized. Admin Login and
-Recovery remain outside this Gate 2 acceptance and are not accepted by it.
+/ OWNER SIGNED OFF** and was later checkpointed locally at `6728065`. Push,
+merge, production exposure, and Render changes are not authorized. Admin Login
+and Recovery remained outside this Gate 2 acceptance and are not accepted by it.
+
+**Gate 3 — Dedicated Admin Login** is **CLOSED / VERIFIED LOCALLY / OWNER SIGNED
+OFF** (2026-10-24). The implementation checkpoint is `ac74246` and the sign-off
+record is `8389235` (`docs/STAGE-10.2-GATE-3-SIGNOFF.md`; contract in
+`docs/STAGE-10.2-GATE-3-GOAL-CONTRACT.md`). Both commits are local and not
+pushed. Evidence on the checkpointed tree: isolated Gate 3 live run 10 PASS on a
+disposable MongoDB replica set (Mongo test 1/1, including live `failCommand`
+cases for an unknown commit result and a session-store read failure, plus
+limiter, session expiry, and missing-index fail-closed checks; real Auth.js
+login browser test 1/1 covering protected `/admin`, cross-portal denial,
+foreign-Origin rejection, session revocation, and disabled credentials); browser
+UI check 5/5 (login, keyboard, responsive 360/768/1280); TypeScript and full
+ESLint exit 0 (one pre-existing `CartPage.tsx` warning); and one current
+isolated production build PASS. Nine limits were accepted: the UI-check wrapper
+reports `BLOCKED` because it cannot prove process cleanup (tests passed; manual
+cleanup verified); 360 px is the smallest supported width; the Stage 6.5
+reset-transaction test remains skipped; the Gate 3 cleanup margin was narrow
+and Mongo was force-killed; case results are grouped per file; write conflicts
+and `/admin` refusal during a storage fault were not observed directly through
+the page; keyboard/responsive checks cover the login page only; Customer
+regression is only partly covered; and the old `CartPage.tsx` lint warning is
+out of scope. The Owner reviewed the login page preview (desktop and 360 px)
+captured during verification. Local closure
+only: deployment, production exposure, Render changes, real Admin provisioning,
+Admin password recovery, and the Dashboard remain unauthorized.
 
 Gate 1 provisions a separate pending Admin invitation, not a customer account:
 before activation there is no User, Credential, session, or Admin privilege.

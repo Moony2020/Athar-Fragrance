@@ -106,7 +106,7 @@ live email is required.
 | Stage | Scope | Status |
 | --- | --- | --- |
 | 10.1 | Admin Identity & Server-Side Authorization Foundation | Closed / verified / checkpointed |
-| 10.2 | Admin Provisioning, Activation & Dedicated Admin Login | Gate 1 verified / checkpointed / pushed; Gate 2 closed / verified locally / Owner signed off on 2026-10-16, not checkpointed — no staging, commit, push, or production exposure authorized |
+| 10.2 | Admin Provisioning, Activation & Dedicated Admin Login | Gate 1 verified / checkpointed / pushed; Gate 2 closed / verified locally / Owner signed off on 2026-10-16 and checkpointed locally (`6728065`); Gate 3 (Dedicated Admin Login) closed / verified locally / Owner signed off on 2026-10-24, checkpointed locally (`ac74246`, sign-off `8389235`). Gate 2 and Gate 3 commits are not pushed; Admin password recovery remains outside Gate 3; no push or production exposure authorized |
 
 #### Stage 10.1 Goal Contract — Admin Identity & Server-Side Authorization Foundation
 
@@ -295,9 +295,18 @@ activation error state; the success state was verified through isolated
 Playwright rather than personal observation. No live authenticated Customer
 session E2E test was performed. `tests/STAGE-10.2-GATE-2.md` records the
 precise evidence and accepted limitation. Gate 2 is **CLOSED / VERIFIED LOCALLY
-/ OWNER SIGNED OFF**, but not checkpointed. Staging, commit, push, merge, and
-production exposure remain unauthorized. Admin Login and Recovery are outside
-Gate 2 and are not accepted by this closure.
+/ OWNER SIGNED OFF** and was later checkpointed locally at `6728065`. Push,
+merge, and production exposure remain unauthorized. Admin Login and Recovery
+were outside Gate 2 and are not accepted by this closure.
+
+Gate 3 — Dedicated Admin Login — is **CLOSED / VERIFIED LOCALLY / OWNER SIGNED
+OFF** on 2026-10-24, checkpointed locally at `ac74246` with the sign-off record
+at `8389235`. The full evidence and the nine accepted limits are recorded in
+[STAGE-10.2-GATE-3-SIGNOFF.md](./STAGE-10.2-GATE-3-SIGNOFF.md); the contract is
+[STAGE-10.2-GATE-3-GOAL-CONTRACT.md](./STAGE-10.2-GATE-3-GOAL-CONTRACT.md).
+These commits are not pushed. Admin password recovery, MFA/passkeys, production
+proxy/IP enablement, deployment, real Admin provisioning, and the Dashboard
+remain outside Gate 3 and unauthorized.
 
 **Goal.** Provide a company-controlled way to provision a future Admin without
 customer registration, let that person activate the identity using a one-time

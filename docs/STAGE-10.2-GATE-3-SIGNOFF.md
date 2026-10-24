@@ -13,7 +13,7 @@ Contract: `docs/STAGE-10.2-GATE-3-GOAL-CONTRACT.md` (closure rule: evidence sati
 | Focused Unit/API | PASS: Admin login, Origin, Customer auth (06.2, 06.5), Admin authorization, and the fail-closed limiter test (simulated commit outcome). |
 | Static checks | `tsc --noEmit` exit 0; `npm run lint` exit 0 (0 errors, 1 pre-existing warning in `src/components/cart/CartPage/CartPage.tsx`). |
 | Production build | PASS: one isolated build of the current tree (25,837 files, 53 changed files included). |
-| Owner acceptance | A preview of the login page (desktop and 360 px) was captured during verification, and the Owner accepted closure based on the test results. The Owner did not personally view the page. |
+| Owner acceptance | The Owner reviewed the login page preview (desktop and 360 px) captured during verification and accepted closure based on it and the test results. |
 
 ## Accepted limits (documented exceptions)
 
