@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 
 import styles from "./admin-activate.module.css";
 
@@ -74,9 +75,9 @@ export function AdminActivationForm() {
   return (
     <div aria-live="polite" aria-busy={state === "loading"}>
       {state === "loading" && <p className={styles.notice}>Please wait…</p>}
-      {state === "invalid" && <p className={styles.notice} role="status">This activation link is invalid, expired, or already used. Request a new invitation from the ATHAR owner.</p>}
+      {state === "invalid" && <div className={styles.notice} role="status"><p>This activation link is invalid, expired, or already used. Request a new invitation from the ATHAR owner.</p><p>If you already activated your account, sign in here.</p><Link className={styles.successLink} href="/admin/login">Go to Admin sign-in</Link></div>}
       {state === "unavailable" && <p className={styles.notice} role="status">Activation is temporarily unavailable. Please try again later or contact the ATHAR owner.</p>}
-      {state === "success" && <div className={styles.notice} role="status"><p>Your Admin account is activated.</p><p>Admin sign-in will be available in a later Admin Portal gate.</p></div>}
+      {state === "success" && <div className={styles.notice} role="status"><p>Your Admin account is activated.</p><p>Sign in with your new Admin credentials to continue.</p><Link className={styles.successLink} href="/admin/login">Go to Admin sign-in</Link></div>}
       {state === "ready" && (
         <form className={styles.form} onSubmit={submit}>
           <label htmlFor="admin-password">Password</label>
