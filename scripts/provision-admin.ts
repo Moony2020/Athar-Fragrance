@@ -4,7 +4,29 @@ import { pathToFileURL } from "node:url";
 import { parseAdminProvisionCommand, type AdminProvisionCommand } from "../src/admin/admin-provision-command";
 import { AdminInvitationRepositoryError } from "../src/server/admin/admin-invitation-repository";
 import { AdminProvisioningError, AdminProvisioningService } from "../src/server/admin/admin-provisioning-service";
-import { ensureAdminInvitationIndexes, ensurePrivilegedAuditEventIndexes } from "../src/server/db/indexes";
+import { getDatabase } from "../src/server/db/mongodb";
+import { isApprovedAdminDevelopmentAuthentication, isApprovedAdminDevelopmentConnectionUri } from "../src/server/env";
+
+const adminDevelopmentDatabase = "athar_development";
+
+export function isApprovedAdminProvisionEnvironment(environment: NodeJS.ProcessEnv = process.env): boolean {
+  return environment.NODE_ENV === "development" &&
+    environment.MONGODB_DB_NAME === adminDevelopmentDatabase &&
+    isApprovedAdminDevelopmentConnectionUri(environment.MONGODB_URI);
+}
+
+export async function isApprovedAdminProvisionIdentity(
+  databaseFactory: () => Promise<Awaited<ReturnType<typeof getDatabase>>> = getDatabase,
+): Promise<boolean> {
+  try {
+    const database = await databaseFactory();
+    if (database.databaseName !== adminDevelopmentDatabase) return false;
+    const status = await database.client.db("admin").command({ connectionStatus: 1 });
+    return isApprovedAdminDevelopmentAuthentication(status.authInfo);
+  } catch {
+    return false;
+  }
+}
 
 function safeErrorMessage(error: unknown): string {
   if (error instanceof AdminInvitationRepositoryError) {
@@ -20,8 +42,10 @@ function safeErrorMessage(error: unknown): string {
 }
 
 type CliDependencies = {
-  ensureIndexes?: () => Promise<void>;
   provision?: (command: AdminProvisionCommand) => Promise<{ reissued: boolean }>;
+  environment?: NodeJS.ProcessEnv;
+  isApprovedEnvironment?: (environment: NodeJS.ProcessEnv) => boolean;
+  isApprovedIdentity?: () => Promise<boolean>;
   stdout?: (message: string) => void;
   stderr?: (message: string) => void;
 };
@@ -31,9 +55,21 @@ export async function runAdminProvisionCli(argumentsList: string[], dependencies
   const stderr = dependencies.stderr ?? console.error;
   try {
     const command = parseAdminProvisionCommand(argumentsList);
-    await (dependencies.ensureIndexes ?? (async () => {
-      await Promise.all([ensureAdminInvitationIndexes(), ensurePrivilegedAuditEventIndexes()]);
-    }))();
+    const environment = dependencies.environment ?? process.env;
+    if (!(dependencies.isApprovedEnvironment ?? isApprovedAdminProvisionEnvironment)(environment)) {
+      stderr("Admin provisioning is not authorized for this environment.");
+      return 1;
+    }
+    let approvedIdentity = false;
+    try {
+      approvedIdentity = await (dependencies.isApprovedIdentity ?? isApprovedAdminProvisionIdentity)();
+    } catch {
+      approvedIdentity = false;
+    }
+    if (!approvedIdentity) {
+      stderr("Admin provisioning could not verify the dedicated development database identity.");
+      return 1;
+    }
     const result = await (dependencies.provision ?? ((value) => new AdminProvisioningService().provision(value)))(command);
     stdout(result.reissued ? "Admin invitation reissued and sent." : "Admin invitation created and sent.");
     return 0;

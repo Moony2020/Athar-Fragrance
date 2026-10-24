@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
 
 import { CatalogShell } from "@/components/catalog/CatalogShell/CatalogShell";
 import { Container } from "@/components/ui/Container/Container";
@@ -19,7 +20,8 @@ export default async function CheckoutConfirmationPage({ searchParams }: { searc
   const { provider, state } = await searchParams;
   const successful = state === "success" && (provider === "stripe" || provider === "paypal");
   const session = await auth();
-  const actions = getConfirmationActions(Boolean(session?.user?.id), successful);
+  if (session?.user?.portal === "admin") redirect("/admin");
+  const actions = getConfirmationActions(session?.user?.portal === "customer", successful);
   const orderCookie = successful ? (await cookies()).get(confirmationOrderCookieName)?.value : null;
   const owner = successful && orderCookie ? await resolveCurrentCheckoutOwner() : null;
   const order = owner && orderCookie ? await new MongoOrderStore().findForOwnerByOrderId(owner, orderCookie) : null;

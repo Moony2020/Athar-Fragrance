@@ -6,6 +6,7 @@ import { getDatabase } from "@/server/db/mongodb";
 import { parsePasswordResetTokenDocument } from "@/identity/password-reset-parser";
 import type { PasswordResetTokenDocument } from "@/identity/password-reset-documents";
 import type { UserCredentialDocument } from "@/identity/credential-documents";
+import type { UserDocument } from "@/identity/documents";
 
 export class MongoPasswordResetRepository {
   constructor(private readonly database: () => Promise<Db> = getDatabase) {}
@@ -36,6 +37,18 @@ export class MongoPasswordResetRepository {
         );
         if (!token) return;
         parsePasswordResetTokenDocument(token);
+        const users = database.collection<UserDocument>(databaseCollections.users);
+        const user = await users.findOne({ userId: token.userId }, { session });
+        if (!user || user.role !== "customer") return;
+        // Every transaction retry re-reads the role. A real write to this same
+        // user document conflicts with a concurrent role promotion.
+        const guardedAt = new Date(Math.max(input.now.getTime(), user.updatedAt.getTime() + 1));
+        const guarded = await users.updateOne(
+          { userId: token.userId, role: "customer", updatedAt: user.updatedAt },
+          { $set: { updatedAt: guardedAt } },
+          { session },
+        );
+        if (guarded.modifiedCount !== 1) throw new Error("Reset identity changed.");
         const credentials = database.collection<UserCredentialDocument>(databaseCollections.userCredentials);
         const result = await credentials.updateOne(
           { userId: token.userId, disabledAt: null },

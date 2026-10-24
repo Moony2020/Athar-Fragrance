@@ -41,7 +41,7 @@ test("Credentials authorization returns only public user identity and rejects di
     credentials: { findByUserId: async () => credential },
   };
   const authorized = await authorizeCredentials(" Customer@Example.com ", "Correct horse battery staple 42", repositories);
-  assert.deepEqual(authorized, { id: user.userId, email: user.normalizedEmail, securityVersion: 0 });
+  assert.deepEqual(authorized, { id: user.userId, email: user.normalizedEmail, securityVersion: 0, portal: "customer" });
   assert.equal("passwordHash" in (authorized ?? {}), false);
   assert.equal(await authorizeCredentials("customer@example.com", "wrong", repositories), null);
   credential.disabledAt = new Date();

@@ -5,7 +5,7 @@ import { updateCustomerDisplayName } from "@/server/identity/profile-service";
 
 export async function PATCH(request: Request) {
   const session = await auth();
-  const userId = session?.user?.id;
+  const userId = session?.user?.portal === "customer" ? session.user.id : null;
   if (!userId) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   try {
     const body = await request.json();

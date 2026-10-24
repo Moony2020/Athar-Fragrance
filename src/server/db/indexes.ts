@@ -15,6 +15,8 @@ import type { GuestOrderAccessSessionDocument, OrderLookupRateLimitDocument } fr
 import type { PrivilegedAuditEventDocument } from "@/admin/privileged-audit-document";
 import type { AdminInvitationDocument } from "@/admin/admin-invitation-document";
 import type { AdminAuthRateLimitDocument, AdminAuthRateLimitAttemptDocument } from "@/admin/admin-auth-rate-limit-document";
+import type { AdminLoginSessionDocument } from "@/admin/admin-login-session-document";
+import type { AdminLoginRateLimitDocument, AdminLoginAttemptDocument } from "@/admin/admin-login-rate-limit-document";
 
 /**
  * Idempotent catalog indexes. Invoke from a controlled deployment/migration
@@ -189,6 +191,25 @@ export async function ensureAdminActivationIndexes(): Promise<void> {
     database.collection<AdminAuthRateLimitAttemptDocument>(databaseCollections.adminAuthRateLimitAttempts).createIndexes([
       { key: { attemptId: 1 }, name: "admin_auth_rate_limit_attempt_unique", unique: true },
       { key: { expiresAt: 1 }, name: "admin_auth_rate_limit_attempt_expiry_ttl", expireAfterSeconds: 0 },
+    ]),
+  ]);
+}
+
+/** Gate 3 indexes are explicit isolated setup, never created by a login request. */
+export async function ensureAdminLoginIndexes(): Promise<void> {
+  const database = await getDatabase();
+  await Promise.all([
+    database.collection<AdminLoginSessionDocument>(databaseCollections.adminLoginSessions).createIndexes([
+      { key: { sessionId: 1 }, name: "admin_login_session_unique", unique: true },
+      { key: { expiresAt: 1 }, name: "admin_login_session_expiry_ttl", expireAfterSeconds: 0 },
+    ]),
+    database.collection<AdminLoginRateLimitDocument>(databaseCollections.adminLoginRateLimits).createIndexes([
+      { key: { dimension: 1, identifierHmac: 1, windowStart: 1 }, name: "admin_login_window_unique", unique: true },
+      { key: { expiresAt: 1 }, name: "admin_login_window_expiry_ttl", expireAfterSeconds: 0 },
+    ]),
+    database.collection<AdminLoginAttemptDocument>(databaseCollections.adminLoginAttempts).createIndexes([
+      { key: { attemptId: 1 }, name: "admin_login_attempt_unique", unique: true },
+      { key: { expiresAt: 1 }, name: "admin_login_attempt_expiry_ttl", expireAfterSeconds: 0 },
     ]),
   ]);
 }

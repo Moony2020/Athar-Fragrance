@@ -19,7 +19,8 @@ export default async function AccountPage() {
   await connection();
 
   const session = await auth();
-  if (!session?.user?.id) redirect("/account/sign-in");
+  if (session?.user?.portal === "admin") redirect("/admin");
+  if (!session?.user?.id || session.user.portal !== "customer") redirect("/account/sign-in");
   const profile = await getCustomerProfile(session.user.id);
   if (!profile) redirect("/account/sign-in");
   // Order history is historical data: never fill an old order from the live catalog.

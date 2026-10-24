@@ -35,15 +35,26 @@ test("rate limit HMAC is keyed, dimension-separated, and never equals raw identi
 });
 
 test("activation request guards use exact configured Origin and never trust forwarding headers", async () => {
-  const env = { NODE_ENV: "development", ADMIN_ACTIVATION_ENABLED: "1", MONGODB_DB_NAME: "athar_stage55_test", MONGODB_URI: "mongodb://fixture.invalid", ADMIN_ACTIVATION_ALLOWED_ORIGINS: "http://localhost:3000,https://athar.example" };
+  const env = { NODE_ENV: "development", ADMIN_ACTIVATION_ENABLED: "1", MONGODB_DB_NAME: "athar_development", MONGODB_URI: "mongodb+srv://athar_dev_user:fixture.invalid@athar.axbnmlm.mongodb.net/athar_development?authSource=admin", NEXT_PUBLIC_SITE_URL: "http://localhost:3000", ADMIN_ACTIVATION_ALLOWED_ORIGINS: "http://localhost:3000" };
   assert.equal(isAdminActivationEnabled(env), true);
   assert.equal(isAdminActivationEnabled({ ...env, NODE_ENV: "production" }), false);
-  assert.equal(isAdminActivationEnabled({ ...env, MONGODB_DB_NAME: "production" }), false);
-  assert.equal(isAllowedActivationOrigin("http://localhost:3000", env), true);
+  assert.equal(isAdminActivationEnabled({ ...env, MONGODB_DB_NAME: "athar_stage55_test" }), false);
+  assert.equal(isAdminActivationEnabled({ ...env, MONGODB_URI: env.MONGODB_URI.replace("athar_dev_user", "other_user") }), false);
+  const developmentEnv = {
+    ...env,
+    NEXT_PUBLIC_SITE_URL: "http://localhost:3000",
+    ADMIN_ACTIVATION_ALLOWED_ORIGINS: "http://localhost:3000",
+  };
+  assert.equal(isAdminActivationEnabled(developmentEnv), true);
+  assert.equal(isAdminActivationEnabled({ ...developmentEnv, NODE_ENV: "production" }), false);
+  assert.equal(isAdminActivationEnabled({ ...developmentEnv, ADMIN_ACTIVATION_ENABLED: "0" }), false);
+  assert.equal(isAdminActivationEnabled({ ...developmentEnv, NEXT_PUBLIC_SITE_URL: "https://athar.example" }), false);
+  assert.equal(isAdminActivationEnabled({ ...developmentEnv, ADMIN_ACTIVATION_ALLOWED_ORIGINS: "http://localhost:3000,https://athar.example" }), false);
+  assert.equal(isAllowedActivationOrigin("http://localhost:3000", developmentEnv), true);
   assert.equal(isAllowedActivationOrigin("http://localhost:3000.evil.example", env), false);
   assert.equal(isAllowedActivationOrigin("null", env), false);
   assert.equal(isAllowedActivationOrigin(null, env), false);
-  assert.equal(isAllowedActivationOrigin("http://localhost:3000", { ...env, ADMIN_ACTIVATION_ALLOWED_ORIGINS: "" }), false);
+  assert.equal(isAllowedActivationOrigin("http://localhost:3000", { ...developmentEnv, ADMIN_ACTIVATION_ALLOWED_ORIGINS: "" }), false);
   assert.equal(resolveAdminActivationClientIp({ NODE_ENV: "development", HTTP_X_FORWARDED_FOR: "198.51.100.7" }), "local-development-loopback");
   assert.equal(resolveAdminActivationClientIp({ NODE_ENV: "production" }), null);
   assert.equal(isJsonContentType("application/json; charset=utf-8"), true);
@@ -123,6 +134,48 @@ test("API counts parseable non-JSON attempts before media rejection and fails cl
   rateResult = { allowed: false, counted: false, outcome: "unavailable" };
   assert.equal((await post(makeRequest(JSON.stringify(validInput)))).status, 503);
   assert.equal(activationCalls, 1);
+});
+
+test("successful activation crosses the repository boundary without creating an authentication session", async (t) => {
+  let repositoryActivations = 0;
+  let outboundFetches = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    outboundFetches += 1;
+    throw new Error("unexpected outbound request during mocked activation");
+  });
+
+  const service = new AdminActivationService({
+    repository: {
+      async activate() { repositoryActivations += 1; return "activated"; },
+    },
+    async hashPassword() { return "synthetic-password-hash"; },
+    createId: () => "u".repeat(43),
+  });
+  const post = createAdminActivationPost({
+    enabled: () => true,
+    allowedOrigin: (origin) => origin === "http://localhost:3000",
+    resolveClientIp: () => "synthetic-client",
+    async recordAttempt() { return { allowed: true, counted: true, outcome: "decided" }; },
+    async activate(input, operationId) { await service.activate(input, operationId); },
+  });
+  const request = new Request("http://localhost:3000/api/admin/activate", {
+    method: "POST",
+    headers: {
+      origin: "http://localhost:3000",
+      "content-type": "application/json",
+      cookie: "synthetic_customer_session=fixture-only",
+    },
+    body: JSON.stringify(validInput),
+  });
+
+  const response = await post(request);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "success" });
+  assert.equal(repositoryActivations, 1);
+  assert.equal(outboundFetches, 0);
+  assert.equal(response.headers.has("set-cookie"), false);
+  assert.equal(response.headers.has("location"), false);
+  assert.equal(request.headers.get("cookie"), "synthetic_customer_session=fixture-only");
 });
 
 test("bounded transaction helper retries unknown commit on the same session and never replays callback", async () => {

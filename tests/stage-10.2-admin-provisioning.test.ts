@@ -11,12 +11,23 @@ import {
   buildAdminActivationUrl,
   hashAdminInvitationToken,
 } from "../src/server/admin/admin-provisioning-service";
-import { runAdminProvisionCli } from "../scripts/provision-admin";
+import { isApprovedAdminProvisionIdentity, isApprovedAdminProvisionEnvironment, runAdminProvisionCli } from "../scripts/provision-admin";
+import { runAdminProvisionIdentityVerification } from "../scripts/verify-admin-provision-identity";
+import { isApprovedAdminDevelopmentAuthentication } from "../src/server/env";
 
 const now = new Date("2026-10-07T00:00:00.000Z");
 const rawToken = "r".repeat(43);
 const invitationId = "i".repeat(43);
 const eventId = "e".repeat(43);
+const approvedDevelopmentEnvironment = {
+  NODE_ENV: "development",
+  MONGODB_DB_NAME: "athar_development",
+  MONGODB_URI: "mongodb+srv://athar_dev_user:fixture.invalid@athar.axbnmlm.mongodb.net/athar_development?authSource=admin",
+};
+const approvedAuthentication = {
+  authenticatedUsers: [{ user: "athar_dev_user", db: "admin" }],
+  authenticatedUserRoles: [{ role: "readWrite", db: "athar_development" }],
+};
 
 test("Admin invitation parser is strict and enforces authoritative state", () => {
   const invitation = parseAdminInvitationDocument({
@@ -180,18 +191,15 @@ test("CLI runner rejects unsafe arguments before Mongo or Brevo initialization a
   ];
 
   for (const argumentsList of unsafeArguments) {
-    let indexCalls = 0;
     let provisionCalls = 0;
     const output: string[] = [];
     const exitCode = await runAdminProvisionCli(argumentsList, {
-      async ensureIndexes() { indexCalls += 1; },
       async provision() { provisionCalls += 1; return { reissued: false }; },
       stdout(message) { output.push(message); },
       stderr(message) { output.push(message); },
     });
     const rendered = output.join("\n");
     assert.equal(exitCode, 1);
-    assert.equal(indexCalls, 0);
     assert.equal(provisionCalls, 0);
     assert.equal(rendered.includes("super-secret-password"), false);
     assert.equal(rendered.includes("#token="), false);
@@ -199,6 +207,197 @@ test("CLI runner rejects unsafe arguments before Mongo or Brevo initialization a
     assert.equal(rendered.toLowerCase().includes("mongodb"), false);
     assert.equal(rendered.toLowerCase().includes("brevo"), false);
   }
+});
+
+test("CLI permits only the dedicated development connection and never creates indexes implicitly", async () => {
+  assert.equal(isApprovedAdminProvisionEnvironment(approvedDevelopmentEnvironment), true);
+  assert.equal(isApprovedAdminProvisionEnvironment({ ...approvedDevelopmentEnvironment, MONGODB_DB_NAME: "athar_stage55_test" }), false);
+  assert.equal(isApprovedAdminProvisionEnvironment({ ...approvedDevelopmentEnvironment, NODE_ENV: "test" }), false);
+  assert.equal(isApprovedAdminProvisionEnvironment({ ...approvedDevelopmentEnvironment, MONGODB_URI: approvedDevelopmentEnvironment.MONGODB_URI.replace("athar_dev_user", "other_user") }), false);
+
+  for (const environment of [
+    { ...approvedDevelopmentEnvironment, MONGODB_DB_NAME: "athar_stage55_test" },
+    { ...approvedDevelopmentEnvironment, MONGODB_URI: approvedDevelopmentEnvironment.MONGODB_URI.replace("athar_dev_user", "other_user") },
+  ]) {
+    let provisionCalls = 0;
+    const output: string[] = [];
+    const exitCode = await runAdminProvisionCli(["--email", "admin@example.invalid"], {
+      environment,
+      async provision() { provisionCalls += 1; return { reissued: false }; },
+      stdout(message) { output.push(message); },
+      stderr(message) { output.push(message); },
+    });
+    assert.equal(exitCode, 1);
+    assert.equal(provisionCalls, 0);
+    assert.deepEqual(output, ["Admin provisioning is not authorized for this environment."]);
+  }
+
+  let provisionCalls = 0;
+  const exitCode = await runAdminProvisionCli(["--email", "admin@example.invalid"], {
+    environment: approvedDevelopmentEnvironment,
+    async isApprovedIdentity() { return true; },
+    async provision() { provisionCalls += 1; return { reissued: false }; },
+    stdout() {},
+  });
+  assert.equal(exitCode, 0);
+  assert.equal(provisionCalls, 1);
+});
+
+test("live identity guard requires the exact database, authenticated user, and sole role", async () => {
+  assert.equal(isApprovedAdminDevelopmentAuthentication(approvedAuthentication), true);
+  assert.equal(isApprovedAdminDevelopmentAuthentication({ ...approvedAuthentication, authenticatedUsers: [{ user: "other", db: "admin" }] }), false);
+  assert.equal(isApprovedAdminDevelopmentAuthentication({ ...approvedAuthentication, authenticatedUserRoles: [...approvedAuthentication.authenticatedUserRoles, { role: "read", db: "athar_stage55_test" }] }), false);
+  assert.equal(isApprovedAdminDevelopmentAuthentication(undefined), false);
+
+  const database = (databaseName: string, authInfo: unknown) => async () => ({
+    databaseName,
+    client: { db: () => ({ command: async () => ({ authInfo }) }) },
+  }) as never;
+  assert.equal(await isApprovedAdminProvisionIdentity(database("athar_development", approvedAuthentication)), true);
+  assert.equal(await isApprovedAdminProvisionIdentity(database("athar_stage55_test", approvedAuthentication)), false);
+  assert.equal(await isApprovedAdminProvisionIdentity(database("athar_development", { ...approvedAuthentication, authenticatedUsers: [{ user: "other", db: "admin" }] })), false);
+  assert.equal(await isApprovedAdminProvisionIdentity(database("athar_development", { ...approvedAuthentication, authenticatedUserRoles: [...approvedAuthentication.authenticatedUserRoles, { role: "read", db: "athar_stage55_test" }] })), false);
+  assert.equal(await isApprovedAdminProvisionIdentity(async () => { throw new Error("connection unavailable"); }), false);
+});
+
+test("identity rejection prevents provisioning and mailer initialization", async () => {
+  for (const isApprovedIdentity of [
+    async () => false,
+    async () => { throw new Error("connection unavailable"); },
+  ]) {
+    let provisionCalls = 0;
+    const output: string[] = [];
+    const exitCode = await runAdminProvisionCli(["--email", "admin@example.invalid"], {
+      environment: approvedDevelopmentEnvironment,
+      isApprovedIdentity,
+      async provision() { provisionCalls += 1; return { reissued: false }; },
+      stdout(message) { output.push(message); },
+      stderr(message) { output.push(message); },
+    });
+    assert.equal(exitCode, 1);
+    assert.equal(provisionCalls, 0);
+    assert.deepEqual(output, ["Admin provisioning could not verify the dedicated development database identity."]);
+  }
+});
+
+test("identity-only verification is read-only, fail-closed, and closes verified connections", async () => {
+  const passOutput: string[] = [];
+  let passConnectionStatusCalls = 0;
+  let passCloseCalls = 0;
+  const passExitCode = await runAdminProvisionIdentityVerification({
+    environment: approvedDevelopmentEnvironment,
+    async getDatabase() {
+      return {
+        databaseName: "athar_development",
+        client: {
+          db(name: string) {
+            assert.equal(name, "admin");
+            return {
+              async command(command: { connectionStatus: number }) {
+                passConnectionStatusCalls += 1;
+                assert.deepEqual(command, { connectionStatus: 1 });
+                return { authInfo: approvedAuthentication };
+              },
+            };
+          },
+          async close() {
+            passCloseCalls += 1;
+          },
+        },
+      } as never;
+    },
+    stdout(message) { passOutput.push(message); },
+    stderr(message) { passOutput.push(message); },
+  });
+  assert.equal(passExitCode, 0);
+  assert.equal(passConnectionStatusCalls, 1);
+  assert.equal(passCloseCalls, 1);
+  assert.deepEqual(passOutput, ["Admin provisioning identity verified; no action was requested."]);
+
+  const blockedOutput: string[] = [];
+  let blockedConnectionStatusCalls = 0;
+  let blockedCloseCalls = 0;
+  const blockedExitCode = await runAdminProvisionIdentityVerification({
+    environment: approvedDevelopmentEnvironment,
+    async getDatabase() {
+      return {
+        databaseName: "athar_stage55_test",
+        client: {
+          db() {
+            blockedConnectionStatusCalls += 1;
+            throw new Error("connectionStatus must not run for an unexpected database");
+          },
+          async close() {
+            blockedCloseCalls += 1;
+          },
+        },
+      } as never;
+    },
+    stdout(message) { blockedOutput.push(message); },
+    stderr(message) { blockedOutput.push(message); },
+  });
+  assert.equal(blockedExitCode, 1);
+  assert.equal(blockedConnectionStatusCalls, 0);
+  assert.equal(blockedCloseCalls, 1);
+  assert.deepEqual(blockedOutput, ["Admin provisioning identity could not be verified; no action was requested."]);
+
+  const authenticationFailureOutput: string[] = [];
+  let authenticationFailureCloseCalls = 0;
+  const authenticationFailureExitCode = await runAdminProvisionIdentityVerification({
+    environment: approvedDevelopmentEnvironment,
+    async getDatabase() {
+      return {
+        databaseName: "athar_development",
+        client: {
+          db() {
+            return {
+              async command() {
+                return {
+                  authInfo: {
+                    ...approvedAuthentication,
+                    authenticatedUserRoles: [
+                      ...approvedAuthentication.authenticatedUserRoles,
+                      { role: "read", db: "athar_stage55_test" },
+                    ],
+                  },
+                };
+              },
+            };
+          },
+          async close() {
+            authenticationFailureCloseCalls += 1;
+          },
+        },
+      } as never;
+    },
+    stdout(message) { authenticationFailureOutput.push(message); },
+    stderr(message) { authenticationFailureOutput.push(message); },
+  });
+  assert.equal(authenticationFailureExitCode, 1);
+  assert.equal(authenticationFailureCloseCalls, 1);
+  assert.deepEqual(authenticationFailureOutput, ["Admin provisioning identity could not be verified; no action was requested."]);
+
+  const connectionFailureOutput: string[] = [];
+  const connectionFailureExitCode = await runAdminProvisionIdentityVerification({
+    environment: approvedDevelopmentEnvironment,
+    async getDatabase() { throw new Error("connection unavailable"); },
+    stdout(message) { connectionFailureOutput.push(message); },
+    stderr(message) { connectionFailureOutput.push(message); },
+  });
+  assert.equal(connectionFailureExitCode, 1);
+  assert.deepEqual(connectionFailureOutput, ["Admin provisioning identity could not be verified; no action was requested."]);
+
+  let unauthorizedEnvironmentDatabaseCalls = 0;
+  const unauthorizedEnvironmentExitCode = await runAdminProvisionIdentityVerification({
+    environment: { ...approvedDevelopmentEnvironment, MONGODB_DB_NAME: "athar_stage55_test" },
+    async getDatabase() {
+      unauthorizedEnvironmentDatabaseCalls += 1;
+      throw new Error("must not connect for an unauthorized environment");
+    },
+    stderr() {},
+  });
+  assert.equal(unauthorizedEnvironmentExitCode, 1);
+  assert.equal(unauthorizedEnvironmentDatabaseCalls, 0);
 });
 
 test("audit schema accepts only the fixed provisioning actor and allow-listed metadata", () => {

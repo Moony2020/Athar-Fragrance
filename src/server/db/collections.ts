@@ -21,6 +21,9 @@ export const databaseCollections = {
   adminInvitations: "admin_invitations",
   adminAuthRateLimits: "admin_auth_rate_limits",
   adminAuthRateLimitAttempts: "admin_auth_rate_limit_attempts",
+  adminLoginSessions: "admin_login_sessions",
+  adminLoginRateLimits: "admin_login_rate_limits",
+  adminLoginAttempts: "admin_login_attempts",
 } as const;
 
 export type DatabaseCollectionName = (typeof databaseCollections)[keyof typeof databaseCollections];

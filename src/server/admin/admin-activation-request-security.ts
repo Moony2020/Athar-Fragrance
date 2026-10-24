@@ -1,12 +1,17 @@
 import "server-only";
 
 import { ADMIN_ACTIVATION_BODY_LIMIT } from "@/admin/admin-activation-contract";
+import { isApprovedAdminDevelopmentConnectionUri } from "@/server/env";
 
 export type ActivationRequestBoundary = { allowed: boolean; status: 403 | 413 | 503; reason: "origin" | "ip" | "too_large" | "unconfigured" };
 
 export function isAdminActivationEnabled(environment: NodeJS.ProcessEnv = process.env): boolean {
-  return environment.NODE_ENV === "development" && environment.ADMIN_ACTIVATION_ENABLED === "1" &&
-    environment.MONGODB_DB_NAME === "athar_stage55_test" && Boolean(environment.MONGODB_URI);
+  return environment.NODE_ENV === "development" &&
+    environment.ADMIN_ACTIVATION_ENABLED === "1" &&
+    environment.MONGODB_DB_NAME === "athar_development" &&
+    isApprovedAdminDevelopmentConnectionUri(environment.MONGODB_URI) &&
+    environment.NEXT_PUBLIC_SITE_URL === "http://localhost:3000" &&
+    environment.ADMIN_ACTIVATION_ALLOWED_ORIGINS === "http://localhost:3000";
 }
 
 export function isAllowedActivationOrigin(origin: string | null, environment: NodeJS.ProcessEnv = process.env): boolean {

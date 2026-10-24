@@ -38,7 +38,7 @@ export async function requestPasswordReset(input: unknown, overrides?: Partial<F
   };
   const deps = { ...defaults, ...overrides };
   const user = await deps.users.findByNormalizedEmail(normalizeEmail(parsed.data.email));
-  if (!user) return GENERIC_FORGOT_MESSAGE;
+  if (!user || user.role !== "customer") return GENERIC_FORGOT_MESSAGE;
   const credential = await deps.credentials.findByUserId(user.userId);
   if (!credential || credential.disabledAt) return GENERIC_FORGOT_MESSAGE;
   const token = deps.createToken!();

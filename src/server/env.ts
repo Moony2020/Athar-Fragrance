@@ -30,6 +30,44 @@ export class ServerEnvironmentError extends Error {
   }
 }
 
+const adminDevelopmentDatabase = "athar_development";
+const adminDevelopmentUser = "athar_dev_user";
+const adminDevelopmentClusterHost = "athar.axbnmlm.mongodb.net";
+
+/** Prevent the development database from inheriting the broad .env.local connection. */
+export function isApprovedAdminDevelopmentConnectionUri(uri: string | undefined): boolean {
+  if (!uri) return false;
+
+  try {
+    const parsed = new URL(uri);
+    return parsed.protocol === "mongodb+srv:" &&
+      parsed.hostname.toLowerCase() === adminDevelopmentClusterHost &&
+      decodeURIComponent(parsed.username) === adminDevelopmentUser &&
+      parsed.password.length > 0 &&
+      (parsed.pathname === "/" || parsed.pathname === `/${adminDevelopmentDatabase}`);
+  } catch {
+    return false;
+  }
+}
+
+/** Accept only the dedicated principal with its sole database role. */
+export function isApprovedAdminDevelopmentAuthentication(authInfo: unknown): boolean {
+  if (!authInfo || typeof authInfo !== "object") return false;
+  const authentication = authInfo as {
+    authenticatedUsers?: unknown;
+    authenticatedUserRoles?: unknown;
+  };
+  if (!Array.isArray(authentication.authenticatedUsers) ||
+    !Array.isArray(authentication.authenticatedUserRoles) ||
+    authentication.authenticatedUsers.length !== 1 ||
+    authentication.authenticatedUserRoles.length !== 1) return false;
+
+  const [user] = authentication.authenticatedUsers;
+  const [role] = authentication.authenticatedUserRoles;
+  return user?.user === adminDevelopmentUser && user?.db === "admin" &&
+    role?.role === "readWrite" && role?.db === adminDevelopmentDatabase;
+}
+
 /**
  * Reads database configuration only when a server-side database operation is
  * requested. This keeps the static homepage buildable without Atlas credentials
@@ -45,6 +83,14 @@ export function getServerEnvironment(): ServerEnvironment {
     const fields = parsed.error.issues.map((issue) => issue.path.join(".")).join(", ");
     throw new ServerEnvironmentError(
       `Database configuration is invalid or missing (${fields}). Set MONGODB_URI and MONGODB_DB_NAME in the server environment.`,
+    );
+  }
+
+  if (parsed.data.MONGODB_DB_NAME === adminDevelopmentDatabase &&
+    (process.env.NODE_ENV !== "development" ||
+      !isApprovedAdminDevelopmentConnectionUri(parsed.data.MONGODB_URI))) {
+    throw new ServerEnvironmentError(
+      "Admin development database requires its dedicated local MongoDB connection.",
     );
   }
 

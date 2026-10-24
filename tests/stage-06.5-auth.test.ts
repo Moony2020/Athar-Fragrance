@@ -38,7 +38,7 @@ test("forgot password is generic for unknown, disabled and active accounts; pers
   const rawToken = "x".repeat(43);
   const saved: Array<{ userId: string; tokenHash: string; expiresAt: Date }> = [];
   const mail: Array<{ to: string; resetUrl: string; expiresMinutes: number }> = [];
-  const user = { userId: "u".repeat(43), normalizedEmail: "person@example.invalid" };
+  const user = { userId: "u".repeat(43), normalizedEmail: "person@example.invalid", role: "customer" as const };
   const result = (credential: { disabledAt: Date | null } | null, foundUser: typeof user | null = user) => requestPasswordReset({ email: user.normalizedEmail }, {
     users: { async findByNormalizedEmail() { return foundUser as never; } },
     credentials: { async findByUserId() { return credential as never; } },
@@ -67,8 +67,8 @@ test("server-selected test mailer captures exactly one message for eligible acco
   process.env.NODE_ENV = "test";
   process.env.ATHAR_TEST_MAIL_ADAPTER = "1";
   process.env.ATHAR_TEST_MAIL_OUTBOX = outbox;
-  const active = { userId: "u".repeat(43), normalizedEmail: "active@example.invalid" };
-  const disabled = { userId: "d".repeat(43), normalizedEmail: "disabled@example.invalid" };
+  const active = { userId: "u".repeat(43), normalizedEmail: "active@example.invalid", role: "customer" as const };
+  const disabled = { userId: "d".repeat(43), normalizedEmail: "disabled@example.invalid", role: "customer" as const };
   const deps = {
     users: { async findByNormalizedEmail(email: string) { return email === active.normalizedEmail ? active as never : email === disabled.normalizedEmail ? disabled as never : null; } },
     credentials: { async findByUserId(userId: string) { return userId === active.userId ? { disabledAt: null } as never : { disabledAt: new Date() } as never; } },
