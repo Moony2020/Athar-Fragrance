@@ -2,6 +2,7 @@
 
 import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 
 import styles from "./admin-login.module.css";
@@ -48,6 +49,7 @@ export function AdminLoginForm() {
       </div>
       {error ? <p className={styles.error} role="alert">{error}</p> : null}
       <button className={styles.submit} type="submit" disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
+      <p className={styles.recoveryLink}><Link href="/admin/forgot-password">Forgot your Admin password?</Link></p>
     </form>
   );
 }

@@ -18,4 +18,12 @@
 .submit { min-height: 3.1rem; margin-top: .5rem; border: 0; border-radius: .45rem; background: #35271c; color: #fff9ee; font: inherit; font-weight: 650; cursor: pointer; }
 .submit:disabled { opacity: .65; cursor: wait; }
 .error { margin: 0; color: #a12828; }
+.hint { margin: 0; color: #6a6258; font-size: .84rem; line-height: 1.5; }
+.recoveryLink { margin: .35rem 0 0; text-align: center; font-size: .9rem; }
+.recoveryLink a, .backLink { color: #6f5633; text-underline-offset: .2em; }
+.recoveryLink a:hover, .backLink:hover { color: #35271c; }
+.status { color: #6a6258; line-height: 1.6; }
+.status a { color: #6f5633; }
+.card h1.singleLineTitle { font-size: clamp(1.6rem, 6vw, 2.8rem); white-space: nowrap; }
+.card h1.resetTitle { font-size: clamp(1.15rem, 4.4vw, 1.8rem); white-space: nowrap; }
 @media (max-width: 480px) { .page { padding: 1rem; } .card { padding: 1.7rem 1.35rem; } }

@@ -65,12 +65,20 @@ type ResetDeps = {
   now?: () => Date;
 };
 
-export async function resetPassword(input: unknown, overrides?: Partial<ResetDeps>): Promise<boolean> {
+async function resetPasswordForRole(input: unknown, expectedRole: "customer" | "admin", overrides?: Partial<ResetDeps>): Promise<boolean> {
   const parsed = z.object({ token: z.string().min(32).max(256), password: passwordSchema }).strict().safeParse(input);
   if (!parsed.success) return false;
   const deps: ResetDeps = { reset: new MongoPasswordResetRepository(), hashPassword, now: () => new Date(), ...overrides };
   const hash = await deps.hashPassword(parsed.data.password);
-  return deps.reset.consumeAndChangePassword({ tokenHash: tokenHash(parsed.data.token), now: deps.now!(), passwordHash: hash });
+  return deps.reset.consumeAndChangePassword({ tokenHash: tokenHash(parsed.data.token), now: deps.now!(), passwordHash: hash, expectedRole });
+}
+
+export function resetPassword(input: unknown, overrides?: Partial<ResetDeps>): Promise<boolean> {
+  return resetPasswordForRole(input, "customer", overrides);
+}
+
+export function resetAdminPassword(input: unknown, overrides?: Partial<ResetDeps>): Promise<boolean> {
+  return resetPasswordForRole(input, "admin", overrides);
 }
 
 export { tokenHash as hashResetToken };

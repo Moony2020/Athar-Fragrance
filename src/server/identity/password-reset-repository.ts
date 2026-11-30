@@ -23,7 +23,7 @@ export class MongoPasswordResetRepository {
     await (await this.database()).collection<PasswordResetTokenDocument>(databaseCollections.passwordResetTokens).deleteOne({ tokenHash });
   }
 
-  async consumeAndChangePassword(input: { tokenHash: string; now: Date; passwordHash: string }): Promise<boolean> {
+  async consumeAndChangePassword(input: { tokenHash: string; now: Date; passwordHash: string; expectedRole?: "customer" | "admin" }): Promise<boolean> {
     const database = await this.database();
     const client = database.client;
     const session = client.startSession();
@@ -39,12 +39,13 @@ export class MongoPasswordResetRepository {
         parsePasswordResetTokenDocument(token);
         const users = database.collection<UserDocument>(databaseCollections.users);
         const user = await users.findOne({ userId: token.userId }, { session });
-        if (!user || user.role !== "customer") return;
+        const expectedRole = input.expectedRole ?? "customer";
+        if (!user || user.role !== expectedRole) return;
         // Every transaction retry re-reads the role. A real write to this same
         // user document conflicts with a concurrent role promotion.
         const guardedAt = new Date(Math.max(input.now.getTime(), user.updatedAt.getTime() + 1));
         const guarded = await users.updateOne(
-          { userId: token.userId, role: "customer", updatedAt: user.updatedAt },
+          { userId: token.userId, role: expectedRole, updatedAt: user.updatedAt },
           { $set: { updatedAt: guardedAt } },
           { session },
         );

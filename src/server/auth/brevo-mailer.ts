@@ -21,7 +21,7 @@ export class BrevoTemporaryError extends Error { constructor(message = "Brevo te
 export class BrevoPermanentError extends Error { constructor(message = "Brevo permanent delivery failure.") { super(message); this.name = "BrevoPermanentError"; } }
 export class BrevoAmbiguousError extends Error { constructor(message = "Brevo acceptance is ambiguous.") { super(message); this.name = "BrevoAmbiguousError"; } }
 
-async function sendBrevoMessage(message: { to: string; subject: string; textContent: string; htmlContent: string }, context?: { deliveryId: string; idempotencyKey: string }): Promise<{ providerMessageId?: string }> {
+async function sendBrevoMessage(message: { to: string; subject: string; textContent: string; htmlContent: string; senderName?: string }, context?: { deliveryId: string; idempotencyKey: string }): Promise<{ providerMessageId?: string }> {
   const apiKey = process.env.BREVO_API_KEY?.trim();
   const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim();
   const senderName = process.env.BREVO_SENDER_NAME?.trim() || "ATHAR";
@@ -30,7 +30,7 @@ async function sendBrevoMessage(message: { to: string; subject: string; textCont
   try {
     response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST", headers: { "content-type": "application/json", "api-key": apiKey }, signal: AbortSignal.timeout(10_000),
-      body: JSON.stringify({ sender: { name: senderName, email: senderEmail }, to: [{ email: message.to }], subject: message.subject, textContent: message.textContent, htmlContent: message.htmlContent, ...(context ? { tags: [`athar_delivery:${context.deliveryId}`] } : {}) }),
+      body: JSON.stringify({ sender: { name: message.senderName || senderName, email: senderEmail }, to: [{ email: message.to }], subject: message.subject, textContent: message.textContent, htmlContent: message.htmlContent, ...(context ? { tags: [`athar_delivery:${context.deliveryId}`] } : {}) }),
     });
   } catch (error) {
     throw new BrevoAmbiguousError(error instanceof Error ? error.message : undefined);
@@ -56,6 +56,12 @@ export class BrevoOrderConfirmationMailer implements OrderConfirmationMailer {
 export class BrevoPasswordResetMailer implements PasswordResetMailer {
   async sendPasswordReset(message: ResetEmail): Promise<void> {
     await sendBrevoMessage({ to: message.to, subject: "Reset your ATHAR password", textContent: `We received a request to reset your ATHAR password. Use this link within ${message.expiresMinutes} minutes: ${message.resetUrl}\n\nIf you did not request this, you can ignore this email.`, htmlContent: `<main style="font-family:Arial,sans-serif;color:#191817"><h1>Reset your ATHAR password</h1><p>Use the button below within ${message.expiresMinutes} minutes to choose a new password.</p><p><a href="${message.resetUrl}" style="display:inline-block;padding:14px 22px;background:#191817;color:#fff;text-decoration:none">Reset password</a></p><p>If you did not request this, ignore this email. Your password will not change.</p></main>` });
+  }
+}
+
+export class BrevoAdminPasswordResetMailer implements PasswordResetMailer {
+  async sendPasswordReset(message: ResetEmail): Promise<void> {
+    await sendBrevoMessage({ to: message.to, senderName: "ATHAR Haute Parfumerie", subject: "Reset your ATHAR Admin password", textContent: `We received a request to reset your ATHAR Admin password. Use this link within ${message.expiresMinutes} minutes: ${message.resetUrl}\n\nIf you did not request this, you can ignore this email. Your password will not change.\n\nATHAR Haute Parfumerie\nAutomated Admin account security message.`, htmlContent: `<main style="font-family:Arial,sans-serif;color:#191817"><h1>Reset your ATHAR Admin password</h1><p>Use the button below within ${message.expiresMinutes} minutes to choose a new password.</p><p><a href="${message.resetUrl}" style="display:inline-block;padding:14px 22px;background:#191817;color:#fff;text-decoration:none">Reset Admin password</a></p><p>If you did not request this, ignore this email. Your password will not change.</p><hr style="border:0;border-top:1px solid #e6dfd3;margin:24px 0"><footer style="font-size:13px;color:#6a6258"><strong>ATHAR Haute Parfumerie</strong><br><span>Automated Admin account security message.</span></footer></main>` });
   }
 }
 
