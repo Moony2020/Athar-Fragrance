@@ -1,13 +1,13 @@
 .root {
-  inset: 0 0 auto;
+  inset: -0.4rem 0 auto;
   position: absolute;
   z-index: 101;
 }
 
 .inner {
   align-items: center;
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   min-height: 5.75rem;
   padding-block: var(--space-3);
 }
@@ -17,7 +17,12 @@
   flex-direction: column;
   gap: var(--space-1);
   line-height: 1;
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
 }
+
+.menuSlot { grid-column: 1; grid-row: 1; justify-self: start; }
 
 .wordmark {
   font-family: var(--font-logo);
@@ -53,6 +58,9 @@
   align-items: center;
   display: flex;
   gap: var(--space-2);
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
 }
 
 .action {
@@ -95,21 +103,23 @@
   border: 0;
   color: var(--color-text);
   cursor: pointer;
-  display: none;
-  height: 2.35rem;
+  display: inline-flex;
+  height: 2.5rem;
   justify-content: center;
-  padding: var(--space-2);
-  width: 2.35rem;
+  padding: .3rem;
+  position: relative;
+  width: 2.5rem;
 }
 
 .menuToggle svg {
   fill: none;
-  height: 1.38rem;
+  flex-shrink: 0;
+  height: 1.72rem;
   stroke: currentColor;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 1.5;
-  width: 1.38rem;
+  width: 1.72rem;
 }
 
 /* Backdrop */
@@ -128,15 +138,15 @@
     radial-gradient(circle at 80% 0%, rgba(216, 185, 63, 0.12), transparent 34%),
     radial-gradient(circle at 20% 70%, rgba(160, 109, 48, 0.08), transparent 42%),
     #f7efe5;
-  box-shadow: -18px 0 55px rgba(30, 20, 10, 0.22);
+  box-shadow: 18px 0 55px rgba(30, 20, 10, 0.22);
   color: #171512;
   display: flex;
   flex-direction: row;
-  inset: 0 0 0 auto;
+  inset: 0 auto 0 0;
   height: 100dvh;
   pointer-events: none;
   position: fixed;
-  transform: translateX(102%);
+  transform: translateX(-102%);
   transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s ease;
   visibility: hidden;
   width: min(88vw, 360px);
@@ -210,7 +220,9 @@
 
 /* Head / Close */
 .mobileMenuHead {
+  align-items: center;
   display: flex;
+  gap: .5rem;
   justify-content: flex-end;
   padding: 0 18px;
 }
@@ -220,9 +232,10 @@
   border: 0;
   color: #7a6e5e;
   cursor: pointer;
-  font-size: 1.8rem;
+  font-size: 2.2rem;
   line-height: 1;
   padding: 6px 10px;
+  transform: translateX(4px);
   transition: color 0.2s ease;
 }
 
@@ -235,6 +248,18 @@
   display: flex;
   flex-direction: column;
   padding: 0 22px;
+}
+
+.menuSearch { display: none; }
+@media (max-width: 686px) {
+  .searchAction { display: none; }
+  .mobileMenuClose { transform: translateX(8px); }
+  .menuSearch { align-items: center; border: 1px solid rgba(141, 116, 61, .35); border-radius: .5rem; color: #5c5245; display: flex; flex: 1; min-width: 0; font-family: var(--font-ui), sans-serif; font-size: .85rem; gap: .4rem; margin: .4rem 0; min-height: 2.75rem; padding: .65rem .5rem; text-decoration: none; }
+  .menuSearch svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+  .mobileMenuHead { padding-inline: 10px; gap: .2rem; }
+  .menuSearch { margin-inline: 0; transform: translateY(.3rem); }
+  .menuSearch span { white-space: nowrap; }
+  .menuSearch:focus-visible { outline: 2px solid #8d743d; outline-offset: 3px; }
 }
 
 .mobileMenuItem {
@@ -434,11 +459,20 @@
 }
 
 @media (min-width: 961px) {
-  .inner { min-height: 6.25rem; }
-  .actions { gap: .45rem; }
+  .root { top: -0.75rem; }
+  .inner { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); min-height: 6.25rem; }
+  .brand { grid-column: 2; grid-row: 1; justify-self: center; }
+  .menuSlot { grid-column: 1; grid-row: 1; justify-self: start; }
+  .menuToggle { height: 2.65rem; padding: .3rem; width: 2.65rem; }
+  .menuToggle svg { flex-shrink: 0; height: 1.85rem; width: 1.85rem; }
+  .actions { gap: .45rem; grid-column: 3; grid-row: 1; justify-self: end; }
   .action { height: 2.35rem; width: 2.35rem; }
   .action svg { height: 1.52rem; width: 1.52rem; }
   .badge { font-size: .6rem; height: 1.12rem; right: -.08rem; top: -.08rem; width: 1.12rem; }
+}
+
+@media (min-width: 961px) and (max-width: 1150px) {
+  .navigation { font-size: .85rem; gap: .8rem; }
 }
 
 .cartDrawerSize { margin-top: .14rem !important; }
@@ -513,18 +547,21 @@
 }
 
 @media (max-width: 686px) {
+  .root { top: 0; }
+  .mobileMenuAbout { padding-inline: 14px; }
+  .aboutText { font-size: clamp(0.6rem, 2.65vw, 0.76rem); letter-spacing: 0.08em; white-space: nowrap; }
   .inner {
     min-height: 4.75rem;
   }
 
   .actions {
-    gap: var(--space-1);
+    gap: 0;
   }
 
   .action {
-    height: 2.35rem;
-    width: 2.35rem;
-    padding: var(--space-2);
+    height: 2rem;
+    width: 2rem;
+    padding: var(--space-1);
   }
 
   .action svg {
@@ -555,6 +592,7 @@
 
   .action {
     padding: var(--space-1);
+    width: 1.7rem;
   }
 }
 
@@ -564,9 +602,9 @@
   }
 
   .action {
-    height: 2.2rem;
+    height: 2rem;
     padding: 0.25rem;
-    width: 2.2rem;
+    width: 1.8rem;
   }
 
   .action svg {

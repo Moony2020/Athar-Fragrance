@@ -13,7 +13,8 @@
     "catalog:seed": "tsx --conditions=react-server scripts/catalog-seed.ts --write",
     "db:indexes:secure-order-access": "tsx --conditions=react-server scripts/ensure-secure-order-access-indexes.ts",
     "admin:bootstrap": "tsx --conditions=react-server scripts/bootstrap-admin.ts",
-    "admin:provision": "node --env-file=.env.local --conditions=react-server --import tsx scripts/provision-admin.ts"
+    "admin:provision": "node --conditions=react-server --import tsx scripts/provision-admin.ts",
+    "admin:reset-password": "node --import tsx scripts/reset-admin-password.ts"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^6.12.0",
@@ -21,7 +22,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "argon2": "^0.45.1",
     "mongodb": "^7.6.0",
-    "next": "^16.3.8",
+    "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.32",
     "postcss": "^8.5.28",
     "react": "^19.3.0",

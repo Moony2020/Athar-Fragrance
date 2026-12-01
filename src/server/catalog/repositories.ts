@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ObjectId, type Collection as MongoCollection, type Filter } from "mongodb";
+import { ObjectId, type ClientSession, type Collection as MongoCollection, type Db, type Filter } from "mongodb";
 import { isDeepStrictEqual } from "node:util";
 
 import { databaseCollections } from "@/server/db/collections";
@@ -24,6 +24,7 @@ import {
   collectionCreateInputSchema,
   objectIdSchema,
   productCreateInputSchema,
+  productVariantInputSchema,
   publicProductListQuerySchema,
   slugSchema,
   type BrandCreateInput,
@@ -43,14 +44,81 @@ function assertSeedOwnership(existing: { seed?: SeedMetadata }, seed: SeedMetada
   }
 }
 
+/** A real transactional write shared by activation and relationship status writers. */
+async function lockRelationship(db: Db, collection: string, id: ObjectId, session: ClientSession, activeOnly: boolean): Promise<boolean> {
+  const records = db.collection(collection);
+  const token = new ObjectId();
+  const filter = { _id: id, __atharRelationLock: { $exists: false }, ...(activeOnly ? { status: "active" } : {}) };
+  const result = await records.updateOne(filter, { $set: { __atharRelationLock: token } }, { session });
+  if (result.matchedCount !== 1) return false;
+  await records.updateOne({ _id: id, __atharRelationLock: token }, { $unset: { __atharRelationLock: "" } }, { session });
+  return true;
+}
+
+export async function lockActiveProductRelations(db: Db, session: ClientSession, brandId: ObjectId, collectionIds: ObjectId[]): Promise<boolean> {
+  if (!await lockRelationship(db, databaseCollections.brands, brandId, session, true)) return false;
+  for (const id of [...collectionIds].sort((a, b) => a.toHexString().localeCompare(b.toHexString()))) {
+    if (!await lockRelationship(db, databaseCollections.collections, id, session, true)) return false;
+  }
+  return true;
+}
+
 export class ProductRepository {
   constructor(private readonly products: MongoCollection<ProductDocument>) {}
+
+  async listAdmin(after?: ObjectId): Promise<ProductDocument[]> {
+    return this.products.find(after ? { _id: { $lt: after } } : {}).sort({ _id: -1 }).limit(101).toArray();
+  }
+
+  async getAdmin(id: ObjectId): Promise<ProductDocument | null> {
+    return this.products.findOne({ _id: id });
+  }
+
+  async createAdmin(document: ProductDocument, session: ClientSession): Promise<void> {
+    if (!Array.isArray(document.variants) || document.variants.length < 1 || document.variants.length > 48) throw new Error("Invalid product variants.");
+    const variants = document.variants.map(({ id, ...variant }) => ({ ...productVariantInputSchema.parse(variant), id: objectIdSchema.parse(id) }));
+    if (new Set(variants.map((variant) => variant.sku)).size !== variants.length || new Set(variants.map((variant) => variant.id.toLowerCase())).size !== variants.length) throw new Error("Product variant identifiers and SKUs must be unique.");
+    if (document.status === "active" && !await lockActiveProductRelations(this.products.db, session, document.brandId, document.collectionIds)) throw new Error("Active product requires active relationships.");
+    await this.products.insertOne({ ...document, variants }, { session });
+  }
+
+  async findAdmin(id: ObjectId, session: ClientSession): Promise<ProductDocument | null> {
+    return this.products.findOne({ _id: id }, { session });
+  }
+
+  async replaceAdmin(document: ProductDocument, session: ClientSession): Promise<void> {
+    if (document.status === "active" && !await lockActiveProductRelations(this.products.db, session, document.brandId, document.collectionIds)) throw new Error("Active product requires active relationships.");
+    const fields: Record<string, unknown> = {
+      slug: document.slug, name: document.name, brandId: document.brandId,
+      description: document.description, audience: document.audience,
+      fragranceFamily: document.fragranceFamily, notes: document.notes,
+      featured: document.featured, bestseller: document.bestseller,
+      collectionIds: document.collectionIds, status: document.status, updatedAt: document.updatedAt,
+    };
+    for (const key of ["shortDescription", "fragranceType", "launchAt"] as const) {
+      if (document[key] !== undefined) fields[key] = document[key];
+    }
+    document.variants.forEach((variant, index) => {
+      fields[`variants.${index}.sizeMl`] = variant.sizeMl;
+      fields[`variants.${index}.priceMinor`] = variant.priceMinor;
+      fields[`variants.${index}.isActive`] = variant.isActive;
+      if (variant.compareAtPriceMinor !== undefined) fields[`variants.${index}.compareAtPriceMinor`] = variant.compareAtPriceMinor;
+    });
+    const result = await this.products.updateOne({ _id: document._id, seed: { $exists: false } }, { $set: fields }, { session });
+    if (result.matchedCount !== 1) throw new Error("Product is unavailable.");
+  }
 
   async create(rawInput: ProductCreateInput): Promise<Product> {
     const input = productCreateInputSchema.parse(rawInput);
     const document = toProductDocument(input);
-    await this.products.insertOne(document);
-    return toProduct(document);
+    const session = this.products.db.client.startSession();
+    try {
+      return await session.withTransaction(async () => {
+        if (document.status === "active" && !await lockActiveProductRelations(this.products.db, session, document.brandId, document.collectionIds)) throw new Error("Active product requires active relationships.");
+        await this.products.insertOne(document, { session });
+        return toProduct(document);
+      });
+    } finally { await session.endSession(); }
   }
 
   async findPublicBySlug(rawSlug: string): Promise<Product | null> {
@@ -71,28 +139,34 @@ export class ProductRepository {
 
   async upsertSeed(rawInput: ProductCreateInput, seed: SeedMetadata): Promise<SeedWriteResult<Product>> {
     const input = productCreateInputSchema.parse(rawInput);
-    const existing = await this.products.findOne({ slug: input.slug });
+    const session = this.products.db.client.startSession();
+    try {
+      return await session.withTransaction(async () => {
     const document = toProductDocument(input);
     document.seed = seed;
+    if (document.status === "active" && !await lockActiveProductRelations(this.products.db, session, document.brandId, document.collectionIds)) throw new Error("Active product requires active relationships.");
+    const existing = await this.products.findOne({ slug: input.slug }, { session });
 
     if (!existing) {
-      await this.products.insertOne(document);
+      await this.products.insertOne(document, { session });
       return { action: "created", value: toProduct(document) };
     }
 
     assertSeedOwnership(existing, seed, input.slug);
-    const variants = document.variants.map((variant) => ({
-      ...variant,
-      id: existing.variants.find((existingVariant) => existingVariant.sku === variant.sku)?.id ?? variant.id,
-    }));
+    const variants = document.variants.map((variant) => {
+      const previous = existing.variants.find((existingVariant) => existingVariant.sku === variant.sku);
+      return { ...variant, id: previous?.id ?? variant.id, inventoryQuantity: previous?.inventoryQuantity ?? variant.inventoryQuantity };
+    });
     const ownedFields = { ...document, _id: existing._id, createdAt: existing.createdAt, updatedAt: existing.updatedAt, variants };
 
     if (isDeepStrictEqual(existing, ownedFields)) {
       return { action: "unchanged", value: toProduct(existing) };
     }
 
-    await this.products.updateOne({ _id: existing._id }, { $set: { ...ownedFields, updatedAt: new Date() } });
+    await this.products.updateOne({ _id: existing._id }, { $set: { ...ownedFields, updatedAt: new Date() } }, { session });
     return { action: "updated", value: toProduct({ ...ownedFields, updatedAt: new Date() }) };
+      });
+    } finally { await session.endSession(); }
   }
 }
 
@@ -125,22 +199,27 @@ export class BrandRepository {
 
   async upsertSeed(rawInput: BrandCreateInput, seed: SeedMetadata): Promise<SeedWriteResult<Brand>> {
     const input = brandCreateInputSchema.parse(rawInput);
-    const existing = await this.brands.findOne({ slug: input.slug });
+    const session = this.brands.db.client.startSession();
+    try { return await session.withTransaction(async () => {
+    const existing = await this.brands.findOne({ slug: input.slug }, { session });
     const document = { ...toBrandDocument(input), seed };
 
     if (!existing) {
-      await this.brands.insertOne(document);
+      await this.brands.insertOne(document, { session });
       return { action: "created", value: toBrand(document) };
     }
 
     assertSeedOwnership(existing, seed, input.slug);
+    if (!await lockRelationship(this.brands.db, databaseCollections.brands, existing._id, session, false)) throw new Error("Brand is unavailable for update.");
+    if (input.status !== "active" && await this.brands.db.collection<ProductDocument>(databaseCollections.products).findOne({ brandId: existing._id, status: "active" }, { session })) throw new Error("Cannot deactivate a brand used by active products.");
     const ownedFields = { ...document, _id: existing._id, createdAt: existing.createdAt, updatedAt: existing.updatedAt };
     if (isDeepStrictEqual(existing, ownedFields)) {
       return { action: "unchanged", value: toBrand(existing) };
     }
 
-    await this.brands.updateOne({ _id: existing._id }, { $set: { ...ownedFields, updatedAt: new Date() } });
+    await this.brands.updateOne({ _id: existing._id }, { $set: { ...ownedFields, updatedAt: new Date() } }, { session });
     return { action: "updated", value: toBrand({ ...ownedFields, updatedAt: new Date() }) };
+    }); } finally { await session.endSession(); }
   }
 }
 
@@ -167,22 +246,27 @@ export class CollectionRepository {
 
   async upsertSeed(rawInput: CollectionCreateInput, seed: SeedMetadata): Promise<SeedWriteResult<Collection>> {
     const input = collectionCreateInputSchema.parse(rawInput);
-    const existing = await this.collections.findOne({ slug: input.slug });
+    const session = this.collections.db.client.startSession();
+    try { return await session.withTransaction(async () => {
+    const existing = await this.collections.findOne({ slug: input.slug }, { session });
     const document = { ...toCollectionDocument(input), seed };
 
     if (!existing) {
-      await this.collections.insertOne(document);
+      await this.collections.insertOne(document, { session });
       return { action: "created", value: toCollection(document) };
     }
 
     assertSeedOwnership(existing, seed, input.slug);
+    if (!await lockRelationship(this.collections.db, databaseCollections.collections, existing._id, session, false)) throw new Error("Collection is unavailable for update.");
+    if (input.status !== "active" && await this.collections.db.collection<ProductDocument>(databaseCollections.products).findOne({ collectionIds: existing._id, status: "active" }, { session })) throw new Error("Cannot deactivate a collection used by active products.");
     const ownedFields = { ...document, _id: existing._id, createdAt: existing.createdAt, updatedAt: existing.updatedAt };
     if (isDeepStrictEqual(existing, ownedFields)) {
       return { action: "unchanged", value: toCollection(existing) };
     }
 
-    await this.collections.updateOne({ _id: existing._id }, { $set: { ...ownedFields, updatedAt: new Date() } });
+    await this.collections.updateOne({ _id: existing._id }, { $set: { ...ownedFields, updatedAt: new Date() } }, { session });
     return { action: "updated", value: toCollection({ ...ownedFields, updatedAt: new Date() }) };
+    }); } finally { await session.endSession(); }
   }
 }
 

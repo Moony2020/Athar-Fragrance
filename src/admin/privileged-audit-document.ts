@@ -55,7 +55,16 @@ const activationEventSchema = z.object({
   }).strict(),
 }).strict();
 
-export const privilegedAuditEventSchema = z.discriminatedUnion("action", [bootstrapEventSchema, invitationEventSchema, activationEventSchema]);
+const productEventSchema = z.object({
+  ...sharedEventFields,
+  actor: userActor,
+  action: z.enum(["admin.product.created", "admin.product.updated", "admin.product.activated", "admin.product.archived"]),
+  target: z.object({ type: z.literal("product"), id: z.string().regex(/^[a-f\d]{24}$/i) }).strict(),
+  outcome: z.literal("succeeded"),
+  metadata: z.object({}).strict(),
+}).strict();
+
+export const privilegedAuditEventSchema = z.discriminatedUnion("action", [bootstrapEventSchema, invitationEventSchema, activationEventSchema, productEventSchema]);
 
 export type PrivilegedAuditEventDocument = z.infer<typeof privilegedAuditEventSchema>;
 

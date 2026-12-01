@@ -1,5 +1,6 @@
 import { Bestsellers } from "@/components/home/Bestsellers/Bestsellers";
 import { Collections } from "@/components/home/Collections/Collections";
+import { CustomerBestsellers } from "@/components/home/CustomerBestsellers/CustomerBestsellers";
 import { FragranceGuide } from "@/components/home/FragranceGuide/FragranceGuide";
 import { Hero } from "@/components/home/Hero/Hero";
 import { Story } from "@/components/home/Story/Story";
@@ -15,6 +16,7 @@ export default function HomePage() {
         <Collections />
         <Bestsellers />
         <Story />
+        <CustomerBestsellers />
         <FragranceGuide />
       </main>
       <Footer />

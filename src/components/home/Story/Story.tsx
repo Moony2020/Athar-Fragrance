@@ -18,13 +18,15 @@ export function Story() {
           aria-hidden="true"
         >
           <defs>
-            {/* Silk background gradient */}
-            <linearGradient id="athar-silk" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#ede0ce" />
-              <stop offset="28%" stopColor="#f7eee2" />
-              <stop offset="55%" stopColor="#eedec9" />
-              <stop offset="85%" stopColor="#f6ecde" />
-              <stop offset="100%" stopColor="#e3cfb4" />
+            {/* Horizontally feathered liquid gold for full-width decorative ribbons */}
+            <linearGradient id="athar-ribbon-gold" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#cf9f4d" stopOpacity="0" />
+              <stop offset="8%" stopColor="#ffd885" stopOpacity="0.9" />
+              <stop offset="32%" stopColor="#cf9f4d" stopOpacity="1" />
+              <stop offset="58%" stopColor="#fff3cd" stopOpacity="1" />
+              <stop offset="82%" stopColor="#b88836" stopOpacity="0.95" />
+              <stop offset="92%" stopColor="#dfb768" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#dfb768" stopOpacity="0" />
             </linearGradient>
 
             {/* 3D Liquid Gold Gradient */}
@@ -49,41 +51,30 @@ export function Story() {
               <feDropShadow dx="0" dy="16" stdDeviation="22" floodColor="#35200c" floodOpacity="0.22" />
             </filter>
 
-            <filter id="ribbon-glow" x="-10%" y="-10%" width="120%" height="120%">
-              <feDropShadow dx="0" dy="10" stdDeviation="16" floodColor="#422509" floodOpacity="0.12" />
-            </filter>
-
             {/* Left Frame: Organic droplet curve */}
             <clipPath id="left-organic-clip">
               <path d="M 235 60 C 335 52, 420 130, 430 240 C 440 350, 375 465, 275 490 C 165 515, 90 445, 75 330 C 60 210, 130 70, 235 60 Z" />
             </clipPath>
 
-            {/* Right Frame: Curved wave framing the perfume bottle */}
+            {/* Right Frame: Closed organic sculptural frame around the perfume bottle */}
             <clipPath id="right-organic-clip">
-              <path d="M 1440 15 C 1310 15, 1120 60, 1035 165 C 960 255, 985 360, 1105 415 C 1225 465, 1370 440, 1440 480 L 1440 15 Z" />
+              <path d="M 1215 32 C 1325 24, 1390 85, 1392 215 C 1394 345, 1340 438, 1225 442 C 1095 446, 982 372, 980 250 C 978 128, 1090 40, 1215 32 Z" />
             </clipPath>
           </defs>
 
-          {/* Flowing background silk canvas */}
-          <path
-            d="M 0 30 C 280 5, 540 50, 820 20 C 1100 -10, 1310 30, 1440 10 L 1440 535 C 1280 515, 1020 558, 760 528 C 480 498, 220 555, 0 525 Z"
-            fill="url(#athar-silk)"
-            filter="url(#ribbon-glow)"
-          />
-
           {/* Decorative sweeping liquid gold ribbon wave */}
           <path
-            d="M -20 440 C 180 480, 360 510, 520 450 C 680 395, 780 415, 940 490 C 1090 560, 1260 540, 1460 470"
+            d="M 0 440 C 180 480, 360 510, 520 450 C 680 395, 780 415, 940 490 C 1090 560, 1260 540, 1440 470"
             fill="none"
-            stroke="url(#athar-liquid-gold)"
+            stroke="url(#athar-ribbon-gold)"
             strokeWidth="3.5"
             strokeLinecap="round"
             opacity="0.75"
           />
           <path
-            d="M 0 500 C 260 530, 520 480, 740 495 C 980 510, 1200 575, 1450 500"
+            d="M 0 500 C 260 530, 520 480, 740 495 C 980 510, 1200 575, 1440 500"
             fill="none"
-            stroke="url(#athar-liquid-gold)"
+            stroke="url(#athar-ribbon-gold)"
             strokeWidth="1.5"
             opacity="0.4"
           />
@@ -136,14 +127,14 @@ export function Story() {
             </g>
             {/* Metallic Liquid Gold Outer Bezel */}
             <path
-              d="M 1440 15 C 1310 15, 1120 60, 1035 165 C 960 255, 985 360, 1105 415 C 1225 465, 1370 440, 1440 480"
+              d="M 1215 32 C 1325 24, 1390 85, 1392 215 C 1394 345, 1340 438, 1225 442 C 1095 446, 982 372, 980 250 C 978 128, 1090 40, 1215 32 Z"
               fill="none"
               stroke="url(#athar-liquid-gold)"
               strokeWidth="5"
             />
             {/* Inner Glint Stroke */}
             <path
-              d="M 1440 15 C 1310 15, 1120 60, 1035 165 C 960 255, 985 360, 1105 415 C 1225 465, 1370 440, 1440 480"
+              d="M 1215 32 C 1325 24, 1390 85, 1392 215 C 1394 345, 1340 438, 1225 442 C 1095 446, 982 372, 980 250 C 978 128, 1090 40, 1215 32 Z"
               fill="none"
               stroke="url(#gold-inner-glint)"
               strokeWidth="1.5"

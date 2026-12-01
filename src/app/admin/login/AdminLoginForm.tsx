@@ -24,13 +24,15 @@ export function AdminLoginForm() {
       });
       if (!result || result.error) {
         setError("Unable to sign in. Check your credentials and try again later.");
+        setPending(false);
         return;
       }
       router.replace("/admin");
       router.refresh();
     } catch {
       setError("Unable to sign in. Check your credentials and try again later.");
-    } finally { setPending(false); }
+      setPending(false);
+    }
   }
 
   return (

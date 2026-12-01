@@ -145,6 +145,69 @@ export type BrandCreateInput = z.output<typeof brandCreateInputSchema>;
 export type CollectionCreateInput = z.output<typeof collectionCreateInputSchema>;
 export type PublicProductListQuery = z.output<typeof publicProductListQuerySchema>;
 
+// Admin writes never accept inventory, media, status, or server-generated IDs.
+const adminVariantCreateSchema = z.object({
+  sku: z.string().trim().toUpperCase().min(3).max(64).regex(/^[A-Z0-9][A-Z0-9_-]*$/),
+  sizeMl: z.number().int().positive().max(10_000),
+  priceMinor: z.number().int().nonnegative(),
+  compareAtPriceMinor: z.number().int().nonnegative().optional(),
+  isActive: z.boolean(),
+}).strict();
+const adminVariantEditSchema = z.object({
+  id: objectIdSchema,
+  sizeMl: z.number().int().positive().max(10_000),
+  priceMinor: z.number().int().nonnegative(),
+  compareAtPriceMinor: z.number().int().nonnegative().optional(),
+  isActive: z.boolean(),
+}).strict().superRefine((variant, context) => {
+  if (variant.compareAtPriceMinor !== undefined && variant.compareAtPriceMinor <= variant.priceMinor) {
+    context.addIssue({ code: "custom", path: ["compareAtPriceMinor"], message: "compareAtPriceMinor must be greater than priceMinor." });
+  }
+});
+
+export const adminProductCreateSchema = z.object({
+  ...productInputShape,
+  variants: z.array(adminVariantCreateSchema).min(1).max(48),
+}).omit({ media: true, status: true }).strict().superRefine((product, context) => {
+  if (new Set(product.variants.map((variant) => variant.sku)).size !== product.variants.length) {
+    context.addIssue({ code: "custom", path: ["variants"], message: "Variant SKUs must be unique." });
+  }
+  if (new Set(product.collectionIds).size !== product.collectionIds.length) {
+    context.addIssue({ code: "custom", path: ["collectionIds"], message: "Collection IDs must be unique." });
+  }
+  for (const [index, variant] of product.variants.entries()) {
+    if (variant.compareAtPriceMinor !== undefined && variant.compareAtPriceMinor <= variant.priceMinor) {
+      context.addIssue({ code: "custom", path: ["variants", index, "compareAtPriceMinor"], message: "compareAtPriceMinor must be greater than priceMinor." });
+    }
+  }
+});
+
+export const adminProductEditSchema = z.object({
+  ...productInputShape,
+  featured: z.boolean(),
+  bestseller: z.boolean(),
+  collectionIds: z.array(objectIdSchema).max(32),
+  variants: z.array(adminVariantEditSchema).min(1).max(48),
+}).omit({ media: true, status: true, currency: true }).partial().strict().superRefine((product, context) => {
+  if (product.variants && new Set(product.variants.map((variant) => variant.id)).size !== product.variants.length) {
+    context.addIssue({ code: "custom", path: ["variants"], message: "Variant IDs must be unique." });
+  }
+  if (product.collectionIds && new Set(product.collectionIds).size !== product.collectionIds.length) {
+    context.addIssue({ code: "custom", path: ["collectionIds"], message: "Collection IDs must be unique." });
+  }
+});
+
+/** Prepare a draft without trusting clients for inventory, media, or status. */
+export function prepareAdminDraft(raw: unknown): ProductCreateInput {
+  const input = adminProductCreateSchema.parse(raw);
+  return productCreateInputSchema.parse({
+    ...input,
+    status: "draft",
+    media: [],
+    variants: input.variants.map((variant) => ({ ...variant, inventoryQuantity: 0 })),
+  });
+}
+
 export const discoverySortValues = ["name-asc", "name-desc", "price-asc", "price-desc"] as const;
 export const discoverySortSchema = z.enum(discoverySortValues);
 export type DiscoverySort = z.output<typeof discoverySortSchema>;

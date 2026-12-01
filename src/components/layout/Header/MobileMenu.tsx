@@ -70,6 +70,10 @@ export function MobileMenu() {
         {/* Main drawer content */}
         <div className={styles.mobileMenuContent}>
           <div className={styles.mobileMenuHead}>
+            <Link className={styles.menuSearch} href="/shop#fragrance-search" onClick={closeMenu}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7" /><path d="m16 16 4.5 4.5" /></svg>
+              <span>Search fragrances</span>
+            </Link>
             <button
               className={styles.mobileMenuClose}
               type="button"
@@ -81,12 +85,19 @@ export function MobileMenu() {
           </div>
 
           <nav className={styles.mobileMenuNav} aria-label="Mobile Navigation">
+            <Link className={styles.mobileMenuItem} href="/" onClick={closeMenu}>
+              <span>HOME</span>
+            </Link>
             <Link
               className={styles.mobileMenuItem}
               href="/shop"
               onClick={closeMenu}
             >
               <span>SHOP</span>
+            </Link>
+
+            <Link className={styles.mobileMenuItem} href="/story" onClick={closeMenu}>
+              <span>OUR STORY</span>
             </Link>
 
             {/* COLLECTIONS Expandable */}

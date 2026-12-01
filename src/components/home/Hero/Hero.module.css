@@ -1,521 +1,104 @@
-.root {
-  background: var(--color-background);
-  isolation: isolate;
+.hero {
+  background: radial-gradient(ellipse at 50% 34%, #fff5e9 0%, transparent 53%), linear-gradient(135deg, #ecd6c4, #f7e7d8 55%, #e9d1be);
+  color: #361a0c;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-height: 100svh;
   overflow: hidden;
-  padding: calc(5.75rem + clamp(var(--space-6), 6vw, var(--space-9))) 0 var(--space-5);
-  position: relative;
+  padding: clamp(5.25rem, 6.5vw, 6.5rem) 2.2vw clamp(1.25rem, 2.2vw, 2.25rem);
 }
-
-.background {
-  inset: 0;
-  object-fit: cover;
-  object-position: 66% center;
-  z-index: -3;
-}
-
-.wash {
-  background:
-    linear-gradient(90deg, rgba(247, 239, 229, 0.96) 0%, rgba(247, 239, 229, 0.82) 26%, rgba(247, 239, 229, 0.24) 56%, rgba(247, 239, 229, 0.03) 100%),
-    linear-gradient(180deg, rgba(247, 239, 229, 0.46), transparent 50%, rgba(247, 239, 229, 0.1));
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-  z-index: -2;
-}
-
-.content {
-  align-items: center;
-  display: grid;
-  gap: var(--space-6);
-  grid-template-columns: minmax(0, 0.88fr) minmax(18rem, 1.12fr);
-  min-height: clamp(27rem, calc(100svh - 19rem), 34rem);
-}
-
-.copy {
-  align-items: flex-start;
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  max-width: 29rem;
-}
-
-.eyebrowRule {
-  background: currentColor;
-  height: 1px;
-  margin-block: var(--space-4) var(--space-5);
-  width: 2.7rem;
-}
-
-.copy h1 {
-  font-size: var(--text-hero-display);
+.inner { margin: 0 auto; max-width: 1350px; width: 100%; }
+.stage { height: clamp(19rem, 28.5vw, 25rem); isolation: isolate; position: relative; }
+.title {
+  font-family: var(--font-hero-display), var(--font-display), Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(4.25rem, 11.4vw, 10.75rem);
+  letter-spacing: .01em;
+  line-height: .82;
   margin: 0;
-}
-
-.introduction {
-  font-size: var(--text-body-lg);
-  line-height: 1.42;
-  margin: var(--space-5) 0 var(--space-6);
-}
-
-.storyLink {
-  align-items: center;
-  color: var(--color-text);
-  cursor: not-allowed;
-  display: inline-flex;
-  font-family: var(--font-ui);
-  font-size: var(--text-ui-xs);
-  font-weight: 600;
-  gap: var(--space-3);
-  letter-spacing: var(--tracking-label);
-  line-height: 1.35;
-  margin-top: var(--space-6);
-  opacity: 1;
-  padding: 0;
-  text-align: left;
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
   text-transform: uppercase;
-}
-
-.storyPlay {
-  align-items: center;
-  border: 1px solid currentColor;
-  border-radius: var(--radius-pill);
-  display: inline-flex;
-  font-size: 0.7rem;
-  height: 2.9rem;
-  justify-content: center;
-  padding-left: 0.12rem;
-  width: 2.9rem;
-}
-
-.bottleStage {
-  align-items: end;
-  display: flex;
-  height: 100%;
-  justify-content: center;
-  min-height: 28rem;
-  position: relative;
-}
-
-.bottle {
-  flex-shrink: 0;
-  filter: drop-shadow(0 1.6rem 1.35rem rgba(55, 32, 12, 0.34));
-  height: auto;
-  max-height: min(42rem, 62svh);
-  max-width: none;
-  object-fit: contain;
-  width: min(100%, 38rem);
-  position: relative;
-  z-index: 0;
-}
-
-.notesContainer {
-  margin-top: 0;
-  padding-bottom: var(--space-5);
-  position: relative;
+  top: calc(41% - 10px);
   z-index: 1;
 }
-
-.notesShell {
-  width: 100%;
-  overflow-x: auto;
-  
-  /* Glassy styles moved to the scrolling container */
-  -webkit-backdrop-filter: blur(1.2rem) saturate(140%);
-  backdrop-filter: blur(1.2rem) saturate(140%);
-  background: linear-gradient(120deg, rgba(255, 255, 255, 0.35), rgba(213, 190, 155, 0.15));
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: var(--radius-md);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+.heroImage { position: absolute; width: clamp(11.5rem, 35vw, 22rem); height: 88%; top: calc(12% - 10px); left: 50%; transform: translateX(-50%) scale(1.18); isolation: isolate; z-index: 2; }
+.heroImage img { object-fit: contain; filter: drop-shadow(0 .2rem .2rem rgba(80, 57, 34, .32)); }
+.shopLink { position: absolute; bottom: 1.5%; left: 3%; text-transform: uppercase; letter-spacing: .18em; font-size: clamp(.74rem, 1.15vw, 1.05rem); text-decoration: none; }
+.shopLink span { font-size: 1.45em; vertical-align: middle; margin-left: .45rem; }
+.sizes { position: absolute; right: 3%; bottom: 2.5%; display: flex; gap: .5rem; }
+.sizes span { border: 1px solid rgba(105, 84, 58, .45); border-radius: 999px; min-width: 4.5rem; padding: .45rem .8rem; text-align: center; font-size: .75rem; line-height: 1; }
+.sizes .featuredSize { background: #747b43; border-color: #747b43; color: #fff; }
+.mosaic { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.24fr) minmax(0, .86fr); gap: clamp(.45rem, .55vw, .5rem); align-items: stretch; margin-top: clamp(3.25rem, 3.75vw, 3.75rem); }
+.definitions { position: absolute; width: 0; height: 0; }
+.glass { background: radial-gradient(ellipse at 50% 100%, rgba(255,228,175,.3), transparent 58%), radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.38), transparent 60%), linear-gradient(130deg, rgba(255,250,241,.3), rgba(224,190,160,.2), rgba(255,248,235,.24)); box-shadow: inset 0 0 2.2rem rgba(255,238,204,.16); min-width: 0; max-width: 100%; overflow: hidden; position: relative; }
+.shapeBorder { filter: drop-shadow(0 0 2px rgba(255, 202, 119, .9)) drop-shadow(0 0 6px rgba(229, 171, 83, .55)); inset: 0; pointer-events: none; position: absolute; width: 100%; height: 100%; z-index: 2; }
+.shapeBorder path { fill: none; stroke: rgba(255, 241, 211, .9); stroke-width: 1.5px; }
+.messageSlot { filter: drop-shadow(0 14px 28px rgba(74, 46, 22, .12)) drop-shadow(0 4px 10px rgba(74, 46, 22, .055)); height: 100%; margin-inline: -4%; min-width: 0; }
+.message { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background: radial-gradient(ellipse at 22% 10%, rgba(255, 255, 255, .28), transparent 50%), radial-gradient(ellipse at 85% 92%, rgba(226, 198, 173, .22), transparent 55%), linear-gradient(135deg, rgba(255, 255, 255, .24) 0%, rgba(247, 232, 217, .12) 50%, rgba(235, 214, 195, .2) 100%); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .48), inset 0 0 14px rgba(255, 255, 255, .14); clip-path: url(#hero-shape-message); padding: 1.35rem 10.5%; display: flex; justify-content: center; flex-direction: column; height: 100%; margin-inline: 0; max-width: none; min-height: 0; width: 100%; }
+.message > .shapeBorder { filter: drop-shadow(0 0 4px rgba(255, 255, 255, .45)) drop-shadow(0 0 1.5px rgba(255, 255, 255, .65)); }
+.message > .shapeBorder path { stroke: rgba(255, 255, 255, .72); stroke-width: 1.4px; }
+.messageHeading { font: 500 clamp(1.18rem, 1.75vw, 1.72rem)/1.15 var(--font-hero-display), var(--font-display), Georgia, serif; letter-spacing: .04em; margin: 0; text-transform: uppercase; }
+.rule { background: #9aa271; height: 3px; width: 2.75rem; margin: .65rem 0; }
+.message p:last-child { font: italic clamp(.88rem, 1.1vw, 1.05rem)/1.4 Georgia, serif; margin: 0; max-width: 31rem; }
+.fragranceCard { aspect-ratio: 1.5 / 1; background: rgba(245, 229, 207, .12); display: block; height: auto; min-height: 0; overflow: hidden; position: relative; text-decoration: none; width: 100%; }
+.fragranceLeft { clip-path: url(#hero-shape-left); }
+.fragranceRight { clip-path: url(#hero-shape-right); }
+.borderTablet { display: none; }
+.fragranceImage { display: block; inset: 0; min-height: 0; position: absolute; width: 100%; z-index: 0; }
+.fragranceImage img { object-fit: cover; object-position: center; padding: 0; }
+.fragranceName { -webkit-backdrop-filter: blur(10px) saturate(1.08); backdrop-filter: blur(10px) saturate(1.08); background: rgba(255, 249, 237, .74); border: 1px solid rgba(255,255,255,.72); border-radius: .58rem; box-shadow: inset 0 1px rgba(255,255,255,.76), 0 .25rem .7rem rgba(63,43,23,.09); display: grid; gap: .08rem; left: auto; max-width: 39%; padding: .3rem .52rem; position: absolute; right: 7.5%; text-align: left; top: 14%; width: fit-content; z-index: 3; }
+.fragranceName > span { color: rgba(54, 26, 12, .7); font-size: .46rem; letter-spacing: .1em; text-transform: uppercase; }
+.fragranceName strong { font: 500 clamp(.72rem, .92vw, .87rem)/1.12 Georgia, 'Times New Roman', serif; overflow-wrap: anywhere; }
+.priceAction { align-items: center; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); background: linear-gradient(110deg, rgba(255,255,255,.74), rgba(235,218,191,.62)); border: 1px solid rgba(255,255,255,.76); border-radius: 999px; box-shadow: 0 .25rem .8rem rgba(70,48,25,.13), inset 0 1px rgba(255,255,255,.85); color: #361a0c; display: flex; font-family: var(--font-ui); font-size: clamp(.68rem, .8vw, .76rem); font-weight: 600; gap: .45rem; justify-content: space-between; margin: 0; min-width: 6.1rem; padding: .3rem .36rem .3rem .68rem; position: absolute; right: 7.5%; bottom: 13%; white-space: nowrap; z-index: 3; }
+.priceAction > span:last-child { align-items: center; background: #747b43; border-radius: 50%; color: #fff; display: inline-flex; height: 1.45rem; justify-content: center; width: 1.45rem; }
+.shopLink:focus-visible, .fragranceCard:focus-visible { outline: 3px solid #5c6a37; outline-offset: 4px; }
+@media (max-width: 1050px) {
+  .hero { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding: clamp(5.25rem, 6.5vw, 6.25rem) clamp(1.25rem, 2.2vw, 2rem) clamp(1.5rem, 2.5vw, 2.25rem); }
+  .stage { height: clamp(14.5rem, 26vw, 20.5rem); }
+  .title { font-size: clamp(4.25rem, 12.2vw, 8.25rem); letter-spacing: .01em; top: 37%; }
+  .heroImage { height: 84%; top: 10%; transform: translateX(-50%) scale(1.16); }
+  .mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .4rem; row-gap: 1rem; margin: 1.5rem auto 0; max-width: 46rem; }
+  .messageSlot { grid-column: 1 / -1; height: auto; justify-self: center; margin-inline: 0; order: -1; width: min(100%, 34rem); }
+  .message { align-items: center; height: auto; padding: 1.4rem 10%; text-align: center; }
+  .rule { margin: .5rem auto; }
+  .fragranceCard { aspect-ratio: 1.5 / 1; max-width: none; width: auto; }
+  .fragranceLeft { margin-right: -3.5%; }
+  .fragranceRight { clip-path: url(#hero-shape-rightTablet); margin-left: -3.5%; }
+  .borderDesktop { display: none; }
+  .borderTablet { display: block; }
+  .fragranceName { max-width: 39%; }
+  .fragranceName strong { font-size: clamp(.78rem, 1.3vw, .88rem); }
 }
-
-.notesShell::-webkit-scrollbar { display: none; }
-
-.notes {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 auto;
-  max-width: 61.25rem;
-  min-width: 100%;
-  padding: clamp(0.35rem, 0.8vw, var(--space-2)) clamp(0.5rem, 1vw, var(--space-3));
-  width: max-content;
+@media (max-width: 600px) {
+  .hero { display: block; min-height: 0; padding: 4.65rem .85rem 1.25rem; }
+  .stage { height: clamp(14rem, 36vw, 15.25rem); }
+  .title { font-size: 12.6vw; letter-spacing: 0; top: 36%; }
+  .heroImage { width: clamp(10.75rem, 45vw, 14.25rem); height: 84%; top: 5%; transform: translateX(-50%) scale(1.22); }
+  .shopLink { bottom: .15rem; font-size: clamp(.66rem, 2.5vw, .78rem); left: 1%; letter-spacing: .12em; transform: none; white-space: nowrap; }
+  .shopLink span { font-size: 1.3em; margin-left: .3rem; }
+  .sizes { bottom: .1rem; gap: .3rem; left: auto; right: 1%; transform: none; }
+  .sizes span { font-size: clamp(.62rem, 2.2vw, .7rem); min-width: clamp(2.85rem, 11vw, 3.5rem); padding: .38rem .5rem; }
+  .mosaic { align-items: stretch; column-gap: .35rem; filter: drop-shadow(0 10px 22px rgba(74, 46, 22, .1)) drop-shadow(0 3px 8px rgba(74, 46, 22, .05)); grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 1rem; max-width: none; row-gap: .75rem; }
+  .messageSlot { filter: none; width: 100%; }
+  .message { -webkit-backdrop-filter: none; backdrop-filter: none; background: none; border: none; border-radius: 0; box-shadow: none; clip-path: none; padding: .35rem 4% .55rem; }
+  .message > .shapeBorder { display: none; }
+  .messageHeading { font-size: clamp(1.08rem, 4.6vw, 1.32rem); }
+  .rule { margin: .45rem auto; }
+  .message p:last-child { font-size: .8rem; }
+  .fragranceCard { aspect-ratio: auto; background: radial-gradient(ellipse at 22% 10%, rgba(255, 255, 255, .28), transparent 50%), radial-gradient(ellipse at 85% 92%, rgba(226, 198, 173, .22), transparent 55%), linear-gradient(135deg, rgba(255, 255, 255, .24) 0%, rgba(247, 232, 217, .12) 50%, rgba(235, 214, 195, .2) 100%); border: none; border-radius: 0; box-shadow: inset 0 1px 1px rgba(255, 255, 255, .48), inset 0 0 14px rgba(255, 255, 255, .14); display: flex; flex-direction: column; justify-content: space-between; max-width: none; padding: 0 0 clamp(.85rem, 3.2vw, 1.35rem); width: auto; }
+  .fragranceCard > .shapeBorder { filter: drop-shadow(0 0 4px rgba(255, 255, 255, .45)) drop-shadow(0 0 1.5px rgba(255, 255, 255, .65)); }
+  .fragranceCard > .shapeBorder path { stroke: rgba(255, 255, 255, .72); stroke-width: 1.4px; }
+  .fragranceImage { -webkit-mask-image: linear-gradient(to bottom, #000 84%, transparent 100%); aspect-ratio: 1.28 / 1; clip-path: none; flex-shrink: 0; inset: auto; mask-image: linear-gradient(to bottom, #000 84%, transparent 100%); overflow: hidden; position: relative; width: 100%; }
+  .fragranceImage img { object-position: center center; }
+  .fragranceName { -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; border: none; border-radius: 0; box-shadow: none; max-width: none; padding: .45rem 8% .25rem; position: static; width: 100%; }
+  .fragranceName > span { font-size: .48rem; }
+  .fragranceName strong { font-size: .82rem; line-height: 1.18; }
+  .priceAction { -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; border: none; border-radius: 0; box-shadow: none; font-size: .74rem; margin-top: auto; min-width: 0; padding: .15rem 11.5% 0 8%; position: static; width: 100%; }
+  .fragranceRight .fragranceName { padding-left: 9.5%; }
+  .fragranceRight .priceAction { padding-left: 9.5%; padding-right: 11.5%; }
+  .priceAction > span:last-child { height: 1.55rem; width: 1.55rem; }
 }
-
-.notesControls {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: center;
-  margin-top: var(--space-3);
-}
-
-.notesControls button {
-  align-items: center;
-  border: 1px solid rgba(37, 27, 18, 0.28);
-  border-radius: 50%;
-  color: var(--color-text);
-  display: inline-flex;
-  font-size: 1.1rem;
-  height: 1.85rem;
-  justify-content: center;
-  line-height: 1;
-  padding-bottom: 0.1rem;
-  width: 1.85rem;
-}
-
-.note {
-  align-items: center;
-  display: flex;
-  gap: clamp(0.5rem, 1vw, var(--space-3));
-  min-width: 0;
-  padding: clamp(0.2rem, 0.6vw, var(--space-2)) clamp(0.2rem, 0.7vw, var(--space-3));
-}
-
-.noteContent {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-.noteTitle {
-  font-family: var(--font-ui);
-  font-size: var(--text-ui-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin: 0 0 0.125rem 0;
-}
-
-.noteLine {
-  display: block;
-}
-
-.note + .note {
-  border-left: 1px solid rgba(37, 27, 18, 0.14);
-}
-
-.noteImage {
-  flex: 0 0 auto;
-  height: clamp(2.5rem, 5vw, 3.5rem);
-  object-fit: contain;
-  width: clamp(2.5rem, 5vw, 3.5rem);
-}
-
-.note dd {
-  color: var(--color-text);
-  font-size: clamp(0.6rem, 0.95vw, 0.76rem);
-  line-height: 1.35;
-  margin: 0;
-}
-
-/* Desktop uses a tighter editorial composition so the complete notes rail
-   remains visible in the first viewport without disturbing the tablet layout. */
-@media (min-width: 961px) {
-  .root {
-    padding-top: calc(5.75rem + var(--space-4));
-  }
-
-  .bottle {
-    max-height: min(768px, 70svh);
-    transform: translateX(calc(-1 * clamp(0.75rem, 2vw, 2.5rem))) translateY(clamp(2rem, 4svh, 3rem));
-    width: min(124%, 44rem);
-  }
-
-  .notes {
-    padding: 0.3rem 0.6rem;
-    width: max-content;
-    min-width: 100%;
-  }
-
-  .notesShell {
-    margin-inline: auto;
-    width: min(82%, 54rem);
-  }
-
-  .notesContainer {
-    margin-top: 0;
-  }
-
-  .introduction {
-    margin: var(--space-4) 0;
-  }
-
-  .storyLink {
-    margin-top: var(--space-4);
-  }
-
-  .note {
-    gap: 0.35rem;
-    padding: 0.25rem 0.5rem;
-  }
-
-
-
-  .note dd {
-    font-size: 0.66rem;
-  }
-}
-
-/* The notes rail begins scrolling slightly before the main hero changes to
-   its compact layout, while the rest of the desktop composition stays put. */
-@media (min-width: 961px) and (max-width: 1088px) {
-  .notesShell {
-    margin-inline: auto;
-    width: min(82%, 768px);
-  }
-
-  .notes {
-    min-width: 58rem;
-    width: max-content;
-  }
-}
-
-
-
-.headlineSecondLine {
-  white-space: nowrap;
-}
-
-/* Tablet to small desktop */
-@media (max-width: 960px) {
-  .root {
-    min-height: 0;
-    padding-top: calc(5.75rem + clamp(1rem, 3vw, 2rem));
-  }
-
-  .content {
-    grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.85fr);
-    min-height: clamp(28rem, calc(100svh - 12rem), 38rem);
-  }
-
-  .bottle {
-    max-height: 66svh;
-    transform: translateY(clamp(2rem, 3.5vw, 3.25rem));
-    width: min(180%, 38rem);
-  }
-
-  .bottleStage {
-    justify-content: flex-end;
-  }
-
-  .notes {
-    grid-template-columns: repeat(4, minmax(7.5rem, 1fr));
-    min-width: 46rem;
-    width: 46rem;
-  }
-
-  .note + .note {
-    border-left: 0;
-  }
-
-  .notesShell {
-    margin-inline: auto;
-    width: min(82%, 768px);
-  }
-
-  .copy h1 {
-    font-size: clamp(2.45rem, 6.3vw, 3.7rem);
-  }
-
-  .introduction {
-    font-size: clamp(0.95rem, 2.1vw, 1.1rem);
-    margin: var(--space-4) 0 var(--space-5);
-  }
-
-  .copy a {
-    font-size: 0.63rem;
-    padding: 0.85rem 1rem;
-  }
-
-  .storyLink {
-    font-size: 0.62rem;
-    margin-top: var(--space-5);
-  }
-}
-
-/* Breakpoint 686px (686px): Smooth padding, calm right-aligned bottle, no jump to navbar */
-@media (max-width: 686px) {
-  .root {
-    min-height: 0;
-    padding-top: calc(5.75rem + clamp(0.5rem, 2vw, 1.25rem));
-  }
-
-  .background {
-    object-position: 59% center;
-  }
-
-  .wash {
-    background: linear-gradient(180deg, rgba(247, 239, 229, 0.25), rgba(247, 239, 229, 0.62) 48%, var(--color-background) 86%);
-  }
-
-  .content {
-    align-items: end;
-    column-gap: var(--space-2);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    min-height: clamp(26rem, calc(100svh - 12rem), 34rem);
-  }
-
-  .bottleStage {
-    align-self: end;
-    display: flex;
-    justify-content: flex-end;
-    min-height: 0;
-    width: 100%;
-  }
-
-  .bottle {
-    filter: drop-shadow(0 1.2rem 1.8rem rgba(55, 32, 12, 0.42));
-    max-height: clamp(27rem, 66svh, 576px);
-    transform: translateX(2rem) translateY(clamp(0.5rem, 1.5vw, 1.5rem));
-    transform-origin: bottom center;
-    width: min(180%, 576px);
-  }
-
-  .copy {
-    align-self: start;
-    max-width: 22rem;
-    width: 100%;
-    z-index: 2;
-  }
-
-  .copy h1 {
-    font-size: clamp(2.35rem, 7.8vw, 2.95rem);
-    line-height: 1.02;
-    letter-spacing: -0.02em;
-  }
-
-  .introduction {
-    font-size: clamp(0.95rem, 3.4vw, 1.12rem);
-    line-height: 1.42;
-    margin: var(--space-3) 0 var(--space-4);
-  }
-
-  .eyebrowRule {
-    margin-block: var(--space-2) var(--space-3);
-  }
-
-  .copy a,
-  .copy :global(button) {
-    font-size: clamp(0.58rem, 2.2vw, 0.66rem);
-    letter-spacing: 0.08em;
-    min-height: 2.5rem;
-    padding: 0.1088px 1.1rem;
-    white-space: nowrap;
-  }
-
-  .storyLink {
-    font-size: 0.56rem;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
-  }
-
-  .storyPlay {
-    font-size: 0.5rem;
-    height: 1.85rem;
-    width: 1.85rem;
-  }
-
-  .notesContainer {
-    margin-top: calc(var(--space-4) * -1);
-    padding-bottom: var(--space-2);
-  }
-
-  .notesShell {
-    width: 100% !important;
-    margin-inline: auto;
-  }
-
-  .notes {
-    grid-template-columns: repeat(4, minmax(8.5rem, 1fr));
-    min-width: 38rem;
-    width: max-content;
-    padding: 6px 10px;
-    gap: 8px;
-  }
-
-  .note {
-    gap: 6px;
-    padding: 2px 6px;
-  }
-
-  .note dd {
-    font-size: 0.65rem;
-    line-height: 1.25;
-    margin: 0;
-  }
-
-  .notesControls {
-    display: none !important;
-  }
-}
-
-/* Small mobile (<= 430px down to 360px) */
-@media (max-width: 430px) {
-  .root {
-    padding-top: calc(5.25rem + 0.5rem);
-  }
-
-  .content {
-    column-gap: var(--space-2);
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  }
-
-  .bottleStage {
-    justify-content: center;
-  }
-
-  .bottle {
-    filter: drop-shadow(0 1.2rem 1.8rem rgba(55, 32, 12, 0.42));
-    max-height: clamp(29.5rem, 74svh, 39rem);
-    transform: translate(-4.6rem, 0.5rem) scale(1.25, 1.30);
-    transform-origin: bottom center;
-    width: min(180%, 576px);
-  }
-
-  .copy {
-    max-width: 22rem;
-  }
-
-  /* Hide eyebrow label and rule on small mobile */
-  .eyebrowText,
-  .eyebrowRule {
-    display: none;
-  }
-
-  .copy h1 {
-    font-size: clamp(2.4rem, 8.6vw, 3.05rem);
-    line-height: 1.02;
-    letter-spacing: -0.02em;
-  }
-
-  .introduction {
-    font-size: clamp(0.98rem, 3.6vw, 1.15rem);
-    line-height: 1.42;
-  }
-}
-
-/* Bridge: 431px to 545px — right-aligned bottle, no jump */
-@media (min-width: 431px) and (max-width: 545px) {
-  .content {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  }
-
-  .bottleStage {
-    align-self: end;
-    justify-content: flex-end;
-    min-height: 0;
-    width: 100%;
-  }
-
-  .bottle {
-    max-height: clamp(27rem, 66svh, 34rem);
-    transform: translateX(2rem) translateY(clamp(0.5rem, 1.5vw, 1.5rem));
-    transform-origin: bottom center;
-    width: min(180%, 576px);
-  }
-
-  .eyebrowText,
-  .eyebrowRule {
-    display: none;
-  }
-}
-

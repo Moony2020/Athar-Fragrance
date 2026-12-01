@@ -1,0 +1,58 @@
+.root {
+  align-items: center;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 250, 242, 0.96) 0%, rgba(244, 232, 217, 0.92) 55%, rgba(232, 212, 192, 0.96) 100%);
+  color: #361a0c;
+  display: grid;
+  inset: 0;
+  overflow: hidden;
+  place-items: center;
+  position: absolute;
+  z-index: 0;
+}
+
+.root::before {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.65), transparent 68%);
+  border: 1px solid rgba(116, 123, 67, 0.16);
+  border-radius: 50%;
+  content: "";
+  height: 76%;
+  pointer-events: none;
+  position: absolute;
+  width: 76%;
+}
+
+.medallion {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  position: relative;
+  text-align: center;
+}
+
+.wordmark {
+  font-family: var(--font-logo), var(--font-hero-display), Georgia, serif;
+  font-size: clamp(1.15rem, 2.5vw, 1.95rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  margin-right: -0.18em;
+  text-transform: uppercase;
+}
+
+.rule {
+  background: rgba(116, 123, 67, 0.72);
+  height: 1.5px;
+  width: 2.25rem;
+}
+
+.caption {
+  color: rgba(54, 26, 12, 0.68);
+  font-family: var(--font-ui);
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
+  text-transform: uppercase;
+}

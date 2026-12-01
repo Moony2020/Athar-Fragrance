@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { WishlistButton } from "@/components/commerce/WishlistButton";
+import { FallbackImage } from "@/components/ui/FragranceFallback/FallbackImage";
 import { addToGuestCartAction } from "@/server/commerce/actions";
 import type { CatalogProductCard as CatalogProductCardModel } from "@/server/catalog/read-model";
 import styles from "./ProductCard.module.css";
@@ -22,9 +22,8 @@ const productImages: Record<string, string> = {
 export function ProductCard({ product, initialWishlisted = false, priority = false }: ProductCardProps) {
   const [isAdded, setIsAdded] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [isImageReady, setImageReady] = useState(false);
   const [selectedSize, setSelectedSize] = useState(() => product.variants.find((variant) => variant.availability === "available")?.sizeMl ?? product.variants[0]?.sizeMl);
-  const image = productImages[product.slug] ?? "/images/catalog/product-placeholder.svg";
+  const image = productImages[product.slug];
   const selectedVariant = product.variants.find((variant) => variant.sizeMl === selectedSize) ?? product.variants[0];
 
   function addToCart() {
@@ -42,8 +41,7 @@ export function ProductCard({ product, initialWishlisted = false, priority = fal
   return <article className={styles.card} aria-label={[product.brandName, product.name, product.fragranceType].filter(Boolean).join(" ")}>
     <div className={styles.visual}>
       <Link aria-label={`View ${product.name}`} className={styles.imageLink} href={`/products/${product.slug}`}>
-        {!isImageReady ? <span aria-hidden="true" className={styles.imageFallback}><b>ATHAR</b></span> : null}
-        <Image alt="" className={styles.productImage} fill loading={priority ? "eager" : "lazy"} onError={() => setImageReady(false)} onLoad={() => setImageReady(true)} sizes="(max-width: 760px) 88vw, (max-width: 1100px) 45vw, 24vw" src={image} />
+        <FallbackImage alt="" className={styles.productImage} fill loading={priority ? "eager" : "lazy"} sizes="(max-width: 760px) 88vw, (max-width: 1100px) 45vw, 24vw" src={image} />
         {product.badge ? <span className={styles.status}>{product.badge}</span> : !product.isAvailable ? <span className={styles.status}>Not available</span> : null}
       </Link>
       <WishlistButton className={styles.wishlist} initialWishlisted={initialWishlisted} productName={product.name} productSlug={product.slug} />
